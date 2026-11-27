@@ -1,4 +1,4 @@
-# Candidate Overlap and Query Utility in Low-Label Visual Entity Alignment
+# How Candidate Sets, Scorer Quality, and Matching Scope Change Query Answers in Multimodal Entity Alignment
 
 Core implementation for controlled entity-alignment and query-utility experiments. This repository contains source code only. Data, model weights, embeddings, predictions, and figures are generated locally.
 

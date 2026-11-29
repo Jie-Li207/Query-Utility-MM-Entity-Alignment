@@ -78,3 +78,9 @@ Output files include individual condition JSON/NPZ records, manifests, `aggregat
 ## Reproduction integrity
 
 Configuration files are generated from `settings.py` with stable LF line endings. Preserve the generated protocols together with each result tree. Configuration hashes identify those exact files, including descriptive text; do not mix outcomes from a different protocol file. Numerical settings, supervision budgets, cohort boundaries, and random seeds are fixed. The named stages distinguish development diagnostics, the locked main evaluation, and later query-scope experiments. Local protocol locking is not external preregistration.
+
+## Round-2 experiment code
+
+`code/` holds the scripts for the experiments added in the second round
+(Tables I--V and supplements S11--S16). See `code/README.md` for the
+table-to-script mapping and the required environment variables.

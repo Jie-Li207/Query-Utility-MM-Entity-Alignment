@@ -204,7 +204,7 @@ def run(args, original):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser()
     cli.add_argument("--only", choices=["E2","E3"], required=True)
-    cli.add_argument("--original",type=Path, default=Path("<ORIGINAL_WORKSPACE>"))
+    cli.add_argument("--original",type=Path, default=Path(str(Path(__file__).resolve().parents[1]/'lib')))
     args = cli.parse_args()
     sys.path.insert(0,str(args.original))
     import revision_scope_v53

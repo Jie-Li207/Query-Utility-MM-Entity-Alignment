@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 from types import SimpleNamespace
 
-R=Path(os.environ.get('ORIGINAL_GRAPH_WORK',r'<ORIGINAL_WORKSPACE>'))
+R=Path(os.environ.get('ORIGINAL_GRAPH_WORK',str(Path(__file__).resolve().parents[1]/'lib')))
 sys.path.insert(0,str(R))
 import cdmea_gpu_v23 as old
 import numpy as np

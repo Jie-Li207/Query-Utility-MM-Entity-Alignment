@@ -4,7 +4,7 @@ from pathlib import Path
 import argparse, json, hashlib, inspect, random, time, gc, os, platform
 from datetime import datetime,timezone
 
-R = Path(os.environ.get('CANDIDATE_ORIGINAL',r'<ORIGINAL_WORKSPACE>'))
+R = Path(os.environ.get('CANDIDATE_ORIGINAL',str(Path(__file__).resolve().parents[1]/'lib')))
 sys.path.insert(0,str(R))
 import desalign_gpu_v21 as orig
 import export_frozen_v27 as export

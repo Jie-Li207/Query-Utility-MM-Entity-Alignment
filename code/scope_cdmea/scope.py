@@ -8,7 +8,7 @@ import sys
 import time
 from pathlib import Path
 
-R=Path(os.environ.get('ORIGINAL_GRAPH_WORK',r'<ORIGINAL_WORKSPACE>'))
+R=Path(os.environ.get('ORIGINAL_GRAPH_WORK',str(Path(__file__).resolve().parents[1]/'lib')))
 sys.path.insert(0,str(R))
 import revision_scope_v53 as scope
 import numpy as np

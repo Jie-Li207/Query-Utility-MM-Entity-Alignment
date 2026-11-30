@@ -9,7 +9,7 @@ from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import min_weight_full_bipartite_matching
 from threadpoolctl import threadpool_limits
 import psutil
-src=Path('<ORIGINAL_WORKSPACE>')
+src=Path(str(Path(__file__).resolve().parents[1]/'lib'))
 out=Path(__file__).resolve().parents[1];cwd=out.parents[2]
 r1=cwd.parent/'you-are-running-supplementary-experiments-for-2'
 cat=out.parent/'E11_strong_scorers/catalog/code'
@@ -17,7 +17,7 @@ sys.path[:0]=[str(src),str(cat)]
 import catalog_audit as audit
 import revision_scope_v53 as scope
 from confirmatory_data_v27 import DATASETS
-cache=Path('<R2_SCRATCH>/scale')
+cache=Path(__file__).resolve().parents[1]/'work'/'round2'/'scale'
 def h(x):return hashlib.sha256(x).hexdigest()
 def read(p):return json.loads(p.read_text(encoding='utf8'))
 def tofile(p,dat):
@@ -39,7 +39,7 @@ def setup(ds,seed):
         pre=str(found[0]).removesuffix('_node_embeddings.npy')
         embpaths=[Path(pre+suffix+'_node_embeddings.npy') for suffix in ('','_depth1','_depth2')]
     else:
-        embpaths=[Path('<TKDE_ARTIFACTS>/ladder_emb')/f'{tag}_n128_seed{seed}_d{d}.npy' for d in range(3)]
+        embpaths=[(Path(__file__).resolve().parents[1]/'work'/'ladder_emb')/f'{tag}_n128_seed{seed}_d{d}.npy' for d in range(3)]
     fname=f'{tag}_seed{seed}_density.npy'
     denpath=next(folder/fname for folder in (src/'revision_v53',r1/'work/e5_scope',r1/'work/graph/cache') if (folder/fname).exists())
     den=np.load(denpath)

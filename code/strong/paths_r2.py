@@ -1,11 +1,11 @@
 from pathlib import Path
 import os,json,hashlib
-R=Path(os.environ.get("CANDIDATE_ORIGINAL","<ORIGINAL_WORKSPACE>"))
-R1=Path(os.environ.get("CANDIDATE_ROUND1","<ROUND1_WORKSPACE>/outputs/results"))
-W=Path(os.environ.get("CANDIDATE_R2_SCRATCH","<R2_SCRATCH>/strong"))
+R=Path(os.environ.get("CANDIDATE_ORIGINAL",str(Path(__file__).resolve().parents[1]/'lib')))
+R1=Path(os.environ.get("CANDIDATE_ROUND1",str(Path(__file__).resolve().parents[1]/'work'/'round1'/'outputs'/'results')))
+W=Path(os.environ.get("CANDIDATE_R2_SCRATCH",str(Path(__file__).resolve().parents[1]/'work'/'round2'/'strong')))
 OUT=Path(__file__).resolve().parents[1]
 E12=OUT.parents[1]/"E12_scope_harm/graph"
-NAMES=Path(os.environ.get("CANDIDATE_NAME_INPUTS","<NAME_INPUTS>"))
+NAMES=Path(os.environ.get("CANDIDATE_NAME_INPUTS",str(Path(__file__).resolve().parents[1]/'work'/'name_inputs')))
 BUDGET={"FBDB15K/norm":3854,"FBYG15K/norm":3360,"DBP15K/zh_en":4500,"DBP15K/fr_en":1688}
 def read(p):
     return json.loads(p.read_text(encoding="utf-8-sig"))

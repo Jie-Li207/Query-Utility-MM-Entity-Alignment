@@ -25,7 +25,7 @@ from price_queries import cents
 HERE=Path(__file__).resolve().parents[1]
 RES=HERE.parents[1]
 HARM=RES/'E12_scope_harm/catalog'
-PRIOR=Path(os.environ.get('CANDIDATE_ROUND1','<ROUND1_WORKSPACE>'))
+PRIOR=Path(os.environ.get('CANDIDATE_ROUND1',str(Path(__file__).resolve().parents[1]/'work'/'round1')))
 DATA=PRIOR/'work/catalog/data'
 CACHE=PRIOR/'work/catalog/cache'
 OLD=PRIOR/'work/revision_pack/CandidateOverlap_ExperimentPack/existing_experiments/results/catalog'

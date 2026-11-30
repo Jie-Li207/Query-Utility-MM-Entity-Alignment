@@ -10,7 +10,7 @@ import numpy as np
 from scipy.optimize import linear_sum_assignment
 
 OUT = Path(__file__).resolve().parents[1]
-ORIG = Path("<ORIGINAL_WORKSPACE>")
+ORIG = Path(str(Path(__file__).resolve().parents[1]/'lib'))
 OLD = ORIG / "confirmatory_v27"
 RAW = OUT / "raw/main"
 GRAPHS = ["FBDB15K_norm","FBYG15K_norm","DBP15K_zh_en","DBP15K_fr_en"]

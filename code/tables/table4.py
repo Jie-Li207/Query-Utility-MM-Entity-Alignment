@@ -13,7 +13,7 @@ import numpy as np
 
 HERE=Path(__file__).resolve().parents[1]
 WORK=HERE.parents[2]/"work"
-ROOT=Path(os.environ.get("ORIGINAL_GRAPH_WORK", "<ORIGINAL_WORKSPACE>"))
+ROOT=Path(os.environ.get("ORIGINAL_GRAPH_WORK", str(Path(__file__).resolve().parents[1]/'lib')))
 sys.path.insert(0,str(ROOT))
 import revision_scope_v53 as scope
 import faiss

@@ -14,8 +14,8 @@ import numpy as np
 from scipy.optimize import linear_sum_assignment
 
 OUT=Path(__file__).resolve().parents[1]
-R1=Path(os.environ.get("R1_HOME","<ROUND1_WORKSPACE>"))
-ORIG=Path(os.environ.get("CANDIDATE_ORIGINAL","<ORIGINAL_WORKSPACE>"))
+R1=Path(os.environ.get("R1_HOME",str(Path(__file__).resolve().parents[1]/'work'/'round1')))
+ORIG=Path(os.environ.get("CANDIDATE_ORIGINAL",str(Path(__file__).resolve().parents[1]/'lib')))
 OLD=ORIG/"confirmatory_v27"
 E1=R1/"outputs/results/E1_label_ladder"
 E5=R1/"outputs/results/E5_seed_balance"

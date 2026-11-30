@@ -1,5 +1,5 @@
 """Resolve frozen scope maps. Roles are never inferred from numeric outputs."""
-from paths_r2 import *
+from experiment_paths import *
 import csv
 import numpy as np
 from scipy.stats import skew

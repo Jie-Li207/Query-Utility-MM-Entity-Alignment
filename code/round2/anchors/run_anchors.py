@@ -152,7 +152,7 @@ def table_inputs():
             for raw in table.read_text().splitlines() if (line:=raw.strip().rstrip(chr(92)).strip()).startswith(("FB--DB &","FB--YG &","ZH--EN &","FR--EN &"))]
 
 def replay(graph,seed,block):
-    import revision_scope_v53 as scope
+    import query_scope as scope
     maps=ROUND2/"E13_row_answers/raw/maps"/f"{graph}__DES_depth_2__128__s{seed}.npz"
     result={}
     with np.load(maps) as m:

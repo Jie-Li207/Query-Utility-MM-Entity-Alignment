@@ -2,8 +2,8 @@
 import json,gc,argparse,time,hashlib
 from pathlib import Path
 import numpy as np,torch
-import desalign_baseline_v9 as b
-import desalign_crosskg_v11 as cross
+import desalign_baseline as b
+import desalign_crosskg as cross
 from desalign_modality_control import NoImageDESAlign
 R=Path(__file__).resolve().parent;O=R/'frozen_v27';O.mkdir(exist_ok=True)
 def export(dataset,seed,folder,noimage=False):

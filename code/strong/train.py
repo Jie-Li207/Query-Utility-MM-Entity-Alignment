@@ -6,15 +6,15 @@ from datetime import datetime,timezone
 
 R = Path(os.environ.get('CANDIDATE_ORIGINAL',str(Path(__file__).resolve().parents[1]/'lib')))
 sys.path.insert(0,str(R))
-import desalign_gpu_v21 as orig
-import export_frozen_v27 as export
-import confirmatory_data_v27 as data
+import desalign_gpu_training as orig
+import export_frozen as export
+import confirmatory_data as data
 import numpy as np
 import torch
 from transformers import get_cosine_schedule_with_warmup
 from threadpoolctl import threadpool_limits
 OUT=Path(__file__).resolve().parents[1]
-from paths_r2 import W, R1, NAMES, BUDGET, seal, config
+from experiment_paths import W, R1, NAMES, BUDGET, seal, config
 for sub in ('models','emb','prepare'):
     (W/sub).mkdir(parents=True, exist_ok=True)
 

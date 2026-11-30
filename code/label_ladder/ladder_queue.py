@@ -3,8 +3,8 @@ import argparse,json,subprocess,sys,time,os
 from pathlib import Path
 HERE=Path(__file__).resolve().parent
 from ladder_train import R,W,OUT,plan,tag,prefix,read
-from export_frozen_v27 import jobs
-from confirmatory_data_v27 import DATASETS
+from export_frozen import jobs
+from confirmatory_data import DATASETS
 if __name__=='__main__':
     available={(ds,s) for ds,s,_ in jobs()}
     plans={ds:plan(ds) for ds in DATASETS}

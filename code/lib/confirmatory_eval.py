@@ -9,7 +9,7 @@ from scipy.special import logsumexp
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import min_weight_full_bipartite_matching
 from threadpoolctl import threadpool_limits
-from posterior_audit_v16 import rounded,residual
+from posterior_audit import rounded,residual
 threadpool_limits(2)
 R=Path(__file__).resolve().parent;O=R/'confirmatory_v27';RESULT=O/'results';RESULT.mkdir(exist_ok=True)
 def assignment(S):return linear_sum_assignment(S,maximize=True)[1]

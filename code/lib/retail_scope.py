@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 import numpy as np
 import pandas as pd
-from revision_scope_v53 import R,O,P,sha,dump,top,evaluate_case
+from query_scope import R,O,P,sha,dump,top,evaluate_case
 
 def norm(x):
     return x/np.maximum(np.linalg.norm(x,axis=1,keepdims=True),1e-20)

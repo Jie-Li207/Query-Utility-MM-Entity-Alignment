@@ -10,7 +10,7 @@ from pathlib import Path
 from types import SimpleNamespace
 import numpy as np
 import torch
-from revision_scope_v53 import R,O,P,sha,dump,top,evaluate_case,graph_queries
+from query_scope import R,O,P,sha,dump,top,evaluate_case,graph_queries
 
 def jobs():
     for ds,seed,folder,stem in [('FBDB15K/norm',0,'cdmea_v14','block0'),('FBDB15K/norm',1,'cdmea_v23_gpu','FBDB15K_norm_block1'),('FBDB15K/norm',2,'cdmea_v23_gpu','FBDB15K_norm_block2'),('DBP15K/zh_en',0,'cdmea_v23_gpu','DBP15K_zh_en_block0'),('FBYG15K/norm',0,'cdmea_v23_gpu','FBYG15K_norm_block0')]:
@@ -33,11 +33,11 @@ def idle():
         time.sleep(15)
 
 def export():
-    import desalign_baseline_v9 as b
-    import desalign_crosskg_v11 as cross
+    import desalign_baseline as b
+    import desalign_crosskg as cross
     from cdmea_cpu import models
     from cdmea_chunked import ChunkedRRGAT
-    from cdmea_baseline_v14 import graph_arrays
+    from cdmea_baseline import graph_arrays
     torch.set_num_threads(2)
     torch.cuda.set_per_process_memory_fraction(.25)
     torch.backends.cuda.matmul.allow_tf32=False
@@ -75,7 +75,7 @@ def export():
             formula_error=float(abs(check-reference).max())
             assert formula_error<1e-5,formula_error
         np.savez_compressed(O/(name+'_features.npz'),joint=j,image=im)
-        dump(O/(name+'_export.json'),dict(dataset=ds,seed=seed,epoch=epoch,checkpoint_sha256=sha(checkpoint.read_bytes()),development_max_error=error,formula_max_error=formula_error,export_s=time.perf_counter()-tick,peak_gpu_bytes=torch.cuda.max_memory_allocated(),secondary_protocol_sha256=sha((R/'protocol_v53b_cdmea.json').read_bytes())))
+        dump(O/(name+'_export.json'),dict(dataset=ds,seed=seed,epoch=epoch,checkpoint_sha256=sha(checkpoint.read_bytes()),development_max_error=error,formula_max_error=formula_error,export_s=time.perf_counter()-tick,peak_gpu_bytes=torch.cuda.max_memory_allocated(),secondary_protocol_sha256=sha((R/'protocol_cdmea_retrieval.json').read_bytes())))
         print('EXPORTED',name,error,formula_error,flush=True)
         del model,kgs,full,graph,img,joint,reference,j,im
         gc.collect()
@@ -94,7 +94,7 @@ def density3(E,left,right,path):
     return out
 
 def evaluate():
-    from confirmatory_data_v27 import b
+    from confirmatory_data import b
     protocol=json.loads(P.read_text())
     for ds,seed,folder,stem,epoch in jobs():
         tag=ds.replace('/','_')
@@ -126,7 +126,7 @@ def evaluate():
             search_s=time.perf_counter()-tick
             S=sum(e[left]@e[right].T for e in emb)/3
             for k in [1,4,16,64]:
-                info=dict(dataset=ds,seed=seed,block=block,retriever=f'CDMEA{epoch}_CDI',k=k,scorer='DESAlign_depth2',candidate_labels=128,candidate_updates=epoch,retrieval_s=search_s,secondary_protocol_sha256=sha((R/'protocol_v53b_cdmea.json').read_bytes()))
+                info=dict(dataset=ds,seed=seed,block=block,retriever=f'CDMEA{epoch}_CDI',k=k,scorer='DESAlign_depth2',candidate_labels=128,candidate_updates=epoch,retrieval_s=search_s,secondary_protocol_sha256=sha((R/'protocol_cdmea_retrieval.json').read_bytes()))
                 evaluate_case(name+f'_block{block}_cdi_k{k}',S,C[:,:k],gold,U,meta,info)
         del J,I,emb
         gc.collect()

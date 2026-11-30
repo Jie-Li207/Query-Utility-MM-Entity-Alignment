@@ -15,9 +15,9 @@ HERE=Path(__file__).resolve().parents[1]
 WORK=HERE.parents[2]/"work"
 ROOT=Path(os.environ.get("ORIGINAL_GRAPH_WORK", str(Path(__file__).resolve().parents[1]/'lib')))
 sys.path.insert(0,str(ROOT))
-import revision_scope_v53 as scope
+import query_scope as scope
 import faiss
-from cdmea_retrieval_v53 import density3
+from cdmea_retrieval import density3
 from threadpoolctl import threadpool_limits
 
 ORIG=ROOT/"revision_v53"

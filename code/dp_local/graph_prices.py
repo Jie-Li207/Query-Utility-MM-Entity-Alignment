@@ -139,7 +139,7 @@ def e3_case(weights, mask, candidates, cols, gold, U, info, decoder, reference, 
 def run(args, original):
     root = args.original
     scope = root / "revision_v53"
-    protocol_hash = hashlib.sha256((root / "protocol_v53_query_scope.json").read_bytes()).hexdigest()
+    protocol_hash = hashlib.sha256((root / "protocol_query_scope.json").read_bytes()).hexdigest()
     for desc in sorted(scope.glob("*_block?_manifest.json")):
         tag = desc.name.split("_block")[0]
         if tag not in ("FBDB15K_norm", "FBYG15K_norm", "DBP15K_zh_en"):
@@ -207,6 +207,6 @@ if __name__ == "__main__":
     cli.add_argument("--original",type=Path, default=Path(str(Path(__file__).resolve().parents[1]/'lib')))
     args = cli.parse_args()
     sys.path.insert(0,str(args.original))
-    import revision_scope_v53
+    import query_scope
     with threadpool_limits(2):
-        run(args,revision_scope_v53)
+        run(args,query_scope)

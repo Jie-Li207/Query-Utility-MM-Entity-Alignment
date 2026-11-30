@@ -1,5 +1,5 @@
 """No-image-only compatibility fix for upstream fixed attention-column indices."""
-from desalign_baseline_v9 import DESAlign
+from desalign_baseline import DESAlign
 
 class NoImageDESAlign(DESAlign):
  def inner_view_loss(self,gph_emb,rel_emb,att_emb,img_emb,name_emb,char_emb,train_ill,vir_emb=None,weight_norm=None):

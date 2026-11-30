@@ -15,8 +15,8 @@ r1=cwd.parent/'you-are-running-supplementary-experiments-for-2'
 cat=out.parent/'E11_strong_scorers/catalog/code'
 sys.path[:0]=[str(src),str(cat)]
 import catalog_audit as audit
-import revision_scope_v53 as scope
-from confirmatory_data_v27 import DATASETS
+import query_scope as scope
+from confirmatory_data import DATASETS
 cache=Path(__file__).resolve().parents[1]/'work'/'round2'/'scale'
 def h(x):return hashlib.sha256(x).hexdigest()
 def read(p):return json.loads(p.read_text(encoding='utf8'))

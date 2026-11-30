@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 R=Path(os.environ.get('ORIGINAL_GRAPH_WORK',str(Path(__file__).resolve().parents[1]/'lib')))
 sys.path.insert(0,str(R))
-import cdmea_gpu_v23 as old
+import cdmea_gpu_training as old
 import numpy as np
 import torch
 from main_tables import score_run,write_csv,workload
@@ -74,7 +74,7 @@ def train(ds,seed):
     assert meta['train_pairs']==man['train']
     assert meta['development_sources']==[p[0] for p in man['dev'][512*seed:512*(seed+1)]]
     assert hashlib.sha256(json.dumps(meta['sealed_pair_hashes']).encode()).hexdigest()==man['original_sealed_list_sha256']
-    write_json(raw/(stem+'_manifest.json'),dict(dataset=ds,model_seed=seed,training_rng=meta['seed'],seal=man['original_sealed_list_sha256'],train=meta['train_pairs'],epochs=200,export_epochs=[50,200],tf32=False,source_script_sha256=sha(R/'cdmea_gpu_v23.py'),feature_seed=meta['seed']))
+    write_json(raw/(stem+'_manifest.json'),dict(dataset=ds,model_seed=seed,training_rng=meta['seed'],seal=man['original_sealed_list_sha256'],train=meta['train_pairs'],epochs=200,export_epochs=[50,200],tf32=False,source_script_sha256=sha(R/'cdmea_gpu_training.py'),feature_seed=meta['seed']))
     a=SimpleNamespace(cuda=True,attr_dim=300,img_dim=300,hidden_units='300,300,300',heads='2,2',tau=.1,dropout=0.,gph_no_proxy=True,fusion_id=10,inner_view_num=4,with_weight=1,use_multi_loss=False,structure_encoder='RRGAT-gphimg',dist=2,csls_k=3)
     if kgs['att_features'].shape[1]<1000:kgs['att_features']=np.pad(kgs['att_features'],((0,0),(0,1000-kgs['att_features'].shape[1])))
     random.seed(meta['seed']);np.random.seed(meta['seed']);torch.manual_seed(meta['seed']);torch.cuda.manual_seed_all(meta['seed'])

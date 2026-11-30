@@ -108,11 +108,11 @@ def original(path, names, dependencies):
 
 def load_functions(root):
     project=SimpleNamespace(BASE=root/"public_data/desalign/selected/desalign_datasets")
-    facts=original(root/"confirmatory_data_v27.py",["facts"],dict(b=project)).facts
-    shim=ModuleType("confirmatory_data_v27")
+    facts=original(root/"confirmatory_data.py",["facts"],dict(b=project)).facts
+    shim=ModuleType("confirmatory_data")
     shim.facts=facts;shim.b=project
-    sys.modules["confirmatory_data_v27"]=shim
-    return original(root/"revision_scope_v53.py",["sha","graph_queries","counts","answer","f1"],{})
+    sys.modules["confirmatory_data"]=shim
+    return original(root/"query_scope.py",["sha","graph_queries","counts","answer","f1"],{})
 
 
 class Memory:
@@ -466,8 +466,8 @@ def csv_rows(path):
 def main(args):
     RAW.mkdir(exist_ok=True)
     cfg=dict(protocol="Experiment A continuation",source=str(args.source),extension=str(args.extension),round2=str(args.round2),scoring_batch=args.batch,
-        source_code={"revision_scope_v53.py":file_hash(args.source/"revision_scope_v53.py"),
-                     "confirmatory_data_v27.py":file_hash(args.source/"confirmatory_data_v27.py")},
+        source_code={"query_scope.py":file_hash(args.source/"query_scope.py"),
+                     "confirmatory_data.py":file_hash(args.source/"confirmatory_data.py")},
         score="(float32 depth 0 + depth 1 + depth 2)/3, native gallery order",threads=2,
         full_eta="measured pilot linear_sum_assignment call time * (n_full/2048)^2, fixed m",
         elapsed_s="each decoder includes common scoring and its own complete decoding wall time",

@@ -1,13 +1,13 @@
-from paths_r2 import *
+from experiment_paths import *
 import argparse,sys,time
 os.environ.update(OMP_NUM_THREADS="2",MKL_NUM_THREADS="2",OPENBLAS_NUM_THREADS="2")
 sys.path.insert(0,str(R))
 import numpy as np
-import revision_scope_v53 as scope
+import query_scope as scope
 from scipy.optimize import linear_sum_assignment
 from scipy.stats import skew
 from threadpoolctl import threadpool_limits
-from desalign_baseline_v9 import BASE
+from desalign_baseline import BASE
 
 def metrics(pred,gold,U):
     counts=[scope.counts(pred[u],gold[u]) for u in U]

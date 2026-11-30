@@ -23,7 +23,7 @@ sys.path.insert(0,str(R/'deps'))
 import faiss
 threadpool_limits(2)
 faiss.omp_set_num_threads(1)
-P=R/'protocol_v53_query_scope.json'
+P=R/'protocol_query_scope.json'
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
@@ -182,7 +182,7 @@ def evaluate_case(stem,S,C,gold,U,meta,info):
     print('DONE',stem,'edge',round(record['edge_local']['changed_fraction'],3),'pool',round(record['pool_local']['changed_fraction'],3),flush=True)
 
 def graph_queries(ds,left,dev):
-    from confirmatory_data_v27 import facts,b
+    from confirmatory_data import facts,b
     rel,val=facts(ds,1)
     triples=np.loadtxt(b.BASE/ds/'triples_1',dtype=np.int64)
     devset=set(map(int,dev))
@@ -224,8 +224,8 @@ def density(E,left,right,path):
     return out
 
 def main():
-    from export_frozen_v27 import jobs
-    from confirmatory_data_v27 import b
+    from export_frozen import jobs
+    from confirmatory_data import b
     check_solvers()
     protocol=json.loads(P.read_text())
     for ds,seed,folder in jobs():

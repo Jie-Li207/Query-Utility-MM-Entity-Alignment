@@ -4,14 +4,14 @@ import json,time,random,argparse,gc
 from pathlib import Path
 from types import SimpleNamespace
 import numpy as np,torch
-import desalign_baseline_v9 as data
-import desalign_crosskg_v11 as cross
+import desalign_baseline as data
+import desalign_crosskg as cross
 from cdmea_cpu import models
 from cdmea_memory import CheckpointRRGAT
 from cdmea_chunked import ChunkedRRGAT
-from cdmea_baseline_v14 import graph_arrays
-from desalign_gpu_v21 import wait_idle
-import query_consensus_v10 as c
+from cdmea_baseline import graph_arrays
+from desalign_gpu_training import wait_idle
+import query_consensus as c
 R=Path(__file__).resolve().parent;O=R/'cdmea_v23_gpu';O.mkdir(exist_ok=True)
 def evaluate(model,full,present,left,right,gold,U,G,epoch,stem):
  model.eval();original=model.img_features;rows=[]

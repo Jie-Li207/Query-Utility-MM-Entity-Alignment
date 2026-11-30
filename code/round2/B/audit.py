@@ -200,7 +200,7 @@ class Audit:
     def __init__(self,args,scope,gp,refs):
         self.args,self.scope,self.gp,self.refs=args,scope,gp,refs
         self.scores=FrozenScores(args.original,args.round1)
-        self.protocol=sha(args.original/"protocol_v53_query_scope.json")
+        self.protocol=sha(args.original/"protocol_query_scope.json")
         self.code_hash=sha(Path(__file__))
         self.historical=[];self.fr=[];self.sensitivity=[]
     def load(self,c):
@@ -340,10 +340,10 @@ def main():
         e2=args.round1/"E2_graph_dp_local"
         sys.path.insert(0,str(e2/"code"))
         sys.path.insert(0,str(args.original))
-        import revision_scope_v53 as scope
+        import query_scope as scope
         import graph_prices as gp
         check(Path(gp.__file__).resolve()==(e2/"code/graph_prices.py").resolve(),"graph_prices entry point",e2/"code/graph_prices.py",gp.__file__)
-        check(sha(Path(scope.__file__))==sha(e2/"code/original/revision_scope_v53.py"),"scope source","archived original","SHA differs")
+        check(sha(Path(scope.__file__))==sha(e2/"code/original/query_scope.py"),"scope source","archived original","SHA differs")
         cases,refs=inventory(args.round1)
         audit=Audit(args,scope,gp,refs)
         with threadpool_limits(limits=2):

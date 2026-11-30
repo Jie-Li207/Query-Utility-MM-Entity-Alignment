@@ -11,7 +11,7 @@ threadpool_limits(2)
 from model.DESAlign import DESAlign
 from src.data import load_attr,load_relation
 from src.utils import get_adjr,set_optim
-import entity_externality_v5 as v5
+import entity_externality as v5
 BASE=R/'public_data/desalign/selected/desalign_datasets'
 OUT=R/'desalign_v9';OUT.mkdir(exist_ok=True)
 class NumpyOnly(pickle.Unpickler):
@@ -60,7 +60,7 @@ def prepare(block):
   if rk in pred:pred[rk].add(a)
  U=np.array([[a.encode('latin1') in pred[q] for a in m['sources']] for q in m['queries']]);G=v5.answers(gold,U)
  kgs=dict(ent_num=n,rel_num=int(triples[:,1].max()+1),images_list=initial,rel_features=rel,att_features=att,name_features=None,char_features=None,input_idx=torch.arange(n),ent_wo_img=missing,ent_w_img=np.flatnonzero(observed),adj=adj,train_ill=train)
- meta=dict(block=block,seed=seed,entities=n,triples=len(triples),dim=dim,train_pairs=len(train),development_pairs=len(left),hidden_dev=int((~observed[left]).sum()),feature_audit=audits,protocol_sha256=v5.digest((R/'protocol_v9_desalign.json').read_bytes()))
+ meta=dict(block=block,seed=seed,entities=n,triples=len(triples),dim=dim,train_pairs=len(train),development_pairs=len(left),hidden_dev=int((~observed[left]).sum()),feature_audit=audits,protocol_sha256=v5.digest((R/'protocol_desalign_development.json').read_bytes()))
  return kgs,full,present,left,right,gold,U,G,meta
 def evaluate(model,full,present,left,right,gold,U,G,epoch):
  model.eval();rows=[];original=model.img_features

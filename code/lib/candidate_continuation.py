@@ -1,12 +1,12 @@
 import json,hashlib,gc,time
 from pathlib import Path
 import numpy as np
-from confirmatory_data_v27 import workload,sha
-from confirmatory_eval_v27 import R,O as OLD,decoders,metrics
+from confirmatory_data import workload,sha
+from confirmatory_eval import R,O as OLD,decoders,metrics
 O=R/'candidate_v29';O.mkdir(exist_ok=True)
 def main():
  for audit in sorted((R/'frozen_v27').glob('*_audit.json')):
-  meta=json.loads(audit.read_text());ds=meta['dataset'];stem=audit.name.removesuffix('_audit.json');man=json.loads((OLD/(ds.replace('/','_')+'_identities.json')).read_text());part=np.array(man['test'][2048:2304]);left=part[:,0];goldtargets=part[:,1];assert len(part)==256;assert not set(part.ravel())&set(np.array(man['test'][:2048]).ravel());gallery=np.array(man['gallery']);others=np.array(sorted(set(gallery)-set(goldtargets)));others=others[np.random.default_rng(29001).permutation(len(others))];right=np.r_[goldtargets,others];gold=np.arange(256);sizes=sorted(set([n for n in [256,512,1024,2048,4096,8192,len(gallery)] if n<=len(gallery)]));w=workload(ds,left,right,right);mf=O/(ds.replace('/','_')+'_manifest.json');m=dict(dataset=ds,sources=left.tolist(),gold_targets=goldtargets.tolist(),nested_target_order=right.tolist(),sizes=sizes,disjoint_v27=True,parent_seal_sha256=man['original_sealed_list_sha256'],protocol_sha256=sha((R/'protocol_v29_candidate_continuation.json').read_bytes()),query_keys={q:v[2] for q,v in w.items()})
+  meta=json.loads(audit.read_text());ds=meta['dataset'];stem=audit.name.removesuffix('_audit.json');man=json.loads((OLD/(ds.replace('/','_')+'_identities.json')).read_text());part=np.array(man['test'][2048:2304]);left=part[:,0];goldtargets=part[:,1];assert len(part)==256;assert not set(part.ravel())&set(np.array(man['test'][:2048]).ravel());gallery=np.array(man['gallery']);others=np.array(sorted(set(gallery)-set(goldtargets)));others=others[np.random.default_rng(29001).permutation(len(others))];right=np.r_[goldtargets,others];gold=np.arange(256);sizes=sorted(set([n for n in [256,512,1024,2048,4096,8192,len(gallery)] if n<=len(gallery)]));w=workload(ds,left,right,right);mf=O/(ds.replace('/','_')+'_manifest.json');m=dict(dataset=ds,sources=left.tolist(),gold_targets=goldtargets.tolist(),nested_target_order=right.tolist(),sizes=sizes,disjoint_v27=True,parent_seal_sha256=man['original_sealed_list_sha256'],protocol_sha256=sha((R/'protocol_candidate_continuation.json').read_bytes()),query_keys={q:v[2] for q,v in w.items()})
   if mf.exists():assert json.loads(mf.read_text())==json.loads(json.dumps(m))
   else:mf.write_text(json.dumps(m,indent=2))
   for mode in (['noimage'] if meta['noimage'] else ['initial','full']):

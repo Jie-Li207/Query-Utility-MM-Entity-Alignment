@@ -2,9 +2,9 @@
 from ladder_train import R,W,OUT,read,put,tag,prefix,plan
 import argparse,time,json,hashlib,gc
 import numpy as np
-import revision_scope_v53 as scope
-from confirmatory_eval_v27 import assignment,metrics
-from export_frozen_v27 import jobs
+import query_scope as scope
+from confirmatory_eval import assignment,metrics
+from export_frozen import jobs
 from threadpoolctl import threadpool_limits
 
 
@@ -66,7 +66,7 @@ def new(ds,seed,n):
             for decoder,p in [('row',s.argmax(1)),('dense',assignment(s))]:
                 results['continuation'].append(dict(targets=size,decoder=decoder,**basic(p,g,w['coarse_U']),mapping=p.tolist()))
     if ds!='DBP15K/fr_en':
-        from desalign_baseline_v9 import BASE
+        from desalign_baseline import BASE
         fullleft=np.asarray([int(z.split(b'\t',1)[0]) for z in (BASE/ds/'ent_ids_1').read_bytes().splitlines() if z])
         gallery=np.asarray(m['gallery'])
         den=scope.density(e[0],fullleft,gallery,W/'prepare'/(stem+'_density.npy'))

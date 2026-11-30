@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys,json,csv,gzip,io
 from fractions import Fraction
-CODE=Path(__file__).resolve().parents[3]/'E11_strong_scorers/graph/code'
+CODE=Path(__file__).resolve().parents[1]/'strong'
 sys.path.insert(0,str(CODE))
 from cases import *
 from collections import defaultdict

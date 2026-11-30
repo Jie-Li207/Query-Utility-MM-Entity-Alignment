@@ -3,10 +3,10 @@ os.environ['OMP_NUM_THREADS']='2';os.environ['MKL_NUM_THREADS']='2'
 import json,argparse,time,random,gc,subprocess
 from pathlib import Path
 import numpy as np,torch
-import desalign_baseline_v9 as b
-import desalign_crosskg_v11 as cross
+import desalign_baseline as b
+import desalign_crosskg as cross
 from desalign_gpu.model.DESAlign import DESAlign
-import query_consensus_v10 as c
+import query_consensus as c
 R=Path(__file__).resolve().parent;O=R/'desalign_v21_gpu';O.mkdir(exist_ok=True)
 
 class NoImage(DESAlign):

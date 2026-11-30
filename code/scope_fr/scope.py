@@ -10,13 +10,13 @@ from pathlib import Path
 
 R=Path(os.environ.get('ORIGINAL_GRAPH_WORK',str(Path(__file__).resolve().parents[1]/'lib')))
 sys.path.insert(0,str(R))
-import revision_scope_v53 as scope
+import query_scope as scope
 import numpy as np
 import faiss
 import torch
-from export_frozen_v27 import jobs as des_jobs
-from confirmatory_data_v27 import b
-from cdmea_retrieval_v53 import density3, jobs as cd_jobs
+from export_frozen import jobs as des_jobs
+from confirmatory_data import b
+from cdmea_retrieval import density3, jobs as cd_jobs
 
 parser=argparse.ArgumentParser()
 parser.add_argument('mode',choices=['fr_des','fr_cd','fr_cd_new','same','summarize'])
@@ -116,10 +116,10 @@ def fr_cd_new():
 
 def fr_cd():
     from types import SimpleNamespace
-    import desalign_crosskg_v11 as cross
+    import desalign_crosskg as cross
     from cdmea_cpu.models import MultiModalEncoderDualNew
     from cdmea_chunked import ChunkedRRGAT
-    from cdmea_baseline_v14 import graph_arrays
+    from cdmea_baseline import graph_arrays
     tag,right,fullleft,blocks=fr_groups()
     ds='DBP15K/fr_en'
     kgs,full,_,dev_l,dev_r,*_=cross.prepare(ds,0)

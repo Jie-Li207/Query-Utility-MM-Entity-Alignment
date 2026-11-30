@@ -5,10 +5,10 @@ import json,time,random,argparse,gc,hashlib
 from pathlib import Path
 from types import SimpleNamespace
 import numpy as np,torch
-import desalign_baseline_v9 as data
+import desalign_baseline as data
 from cdmea_cpu import models
 from cdmea_memory import CheckpointRRGAT
-import query_consensus_v10 as c
+import query_consensus as c
 torch.set_num_threads(2)
 R=Path(__file__).resolve().parent;O=R/'cdmea_v14';O.mkdir(exist_ok=True)
 
@@ -35,7 +35,7 @@ def main():
  meta['observed_attribute_dimensions']=original_attr_dim;meta['zero_padded_attribute_dimensions']=kgs['att_features'].shape[1]
  random.seed(meta['seed']);np.random.seed(meta['seed']);torch.manual_seed(meta['seed']);graph=graph_arrays(data.BASE/'FBDB15K/norm',kgs['ent_num']);model=models.MultiModalEncoderDualNew(args=a,ent_num=kgs['ent_num'],img_feature_dim=full.shape[1],img_features=torch.nn.functional.normalize(torch.from_numpy(kgs['images_list'])),rel_features=torch.from_numpy(kgs['rel_features']).float(),att_features=torch.from_numpy(kgs['att_features']).float(),**graph)
  model.e_encoder.__class__=CheckpointRRGAT;model.r_encoder.__class__=CheckpointRRGAT
- del kgs['images_list'];gc.collect();optimizer=torch.optim.AdamW(model.parameters(),lr=.0005,weight_decay=0.);meta.update(protocol_sha256=hashlib.sha256((R/'protocol_v14_cdmea.json').read_bytes()).hexdigest(),mode='smoke' if o.smoke else 'fixed200',graph_edges=graph['triple_size']);prefix=f'block{o.block}'+('_smoke' if o.smoke else '');(O/f'{prefix}_manifest.json').write_text(json.dumps(meta,indent=2));logs=[];results=[];start=time.perf_counter()
+ del kgs['images_list'];gc.collect();optimizer=torch.optim.AdamW(model.parameters(),lr=.0005,weight_decay=0.);meta.update(protocol_sha256=hashlib.sha256((R/'protocol_cdmea.json').read_bytes()).hexdigest(),mode='smoke' if o.smoke else 'fixed200',graph_edges=graph['triple_size']);prefix=f'block{o.block}'+('_smoke' if o.smoke else '');(O/f'{prefix}_manifest.json').write_text(json.dumps(meta,indent=2));logs=[];results=[];start=time.perf_counter()
  for epoch in range(1,2 if o.smoke else 201):
   model.train();tick=time.perf_counter();optimizer.zero_grad(set_to_none=True);loss,detail=model(kgs['train_ill']);assert torch.isfinite(loss);loss.backward();torch.nn.utils.clip_grad_norm_(model.parameters(),1.);optimizer.step();logs.append(dict(epoch=epoch,loss=float(loss.detach()),epoch_s=time.perf_counter()-tick,elapsed_s=time.perf_counter()-start));(O/f'{prefix}_train.json').write_text(json.dumps(logs,indent=2))
   if epoch%5==0 or o.smoke:print('TRAIN '+json.dumps(logs[-1]),flush=True)

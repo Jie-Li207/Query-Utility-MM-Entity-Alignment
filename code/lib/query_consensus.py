@@ -70,5 +70,5 @@ def main():
   rows=[r for r in records if r['block']==b and r['mode']=='initial' and r['depth']=='depth2' and r['tau'] in [None,.05]];d={r['method']:r for r in rows}
   base=min(d[x]['query_loss'] for x in ['cosine_assignment','posterior_assignment']);value=d['consistent_consensus']['query_loss'];ind=d['independent_topk']['query_loss'];gain=1-value/base
   gates.append(dict(block=b,best_identity_loss=base,consensus_loss=value,independent_loss=ind,relative_gain=gain,passed=bool(gain>=.1 and value<=1.02*ind)))
- result=dict(protocol_sha256=hashlib.sha256((R/'protocol_v10_consensus.json').read_bytes()).hexdigest(),gates=gates,records=len(records));(O/'summary.json').write_text(json.dumps(result,indent=2));print(json.dumps(result,indent=2))
+ result=dict(protocol_sha256=hashlib.sha256((R/'protocol_consensus_development.json').read_bytes()).hexdigest(),gates=gates,records=len(records));(O/'summary.json').write_text(json.dumps(result,indent=2));print(json.dumps(result,indent=2))
 if __name__=='__main__':main()

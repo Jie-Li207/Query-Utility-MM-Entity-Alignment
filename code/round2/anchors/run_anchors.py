@@ -241,10 +241,10 @@ if __name__=="__main__":
         record=dict(check=error.check,expected=error.expect,actual=error.actual,cell=ACTIVE,
                     samples=error.evidence,stopped_utc=now())
         save(RAW/"first_failure.json",record)
-        desc=["# BLOCKED — anchor validation","","首个失败检查为 "+error.check+"。","","期望："+str(error.expect),
-              "","实际："+str(error.actual),"","通过的原始哈希断言："+str(sum(c["status"]=="passed" and c["cell"].startswith("anchor1_") for c in cells))+
-              "。第一个失败后，后续锚点及实验 A、B 停止。","",
-              "## 差异样本","","样本来自实际文件清单或实测值。完整记录见 raw/。","","~~~jsonl"]
+        desc=["# BLOCKED — anchor validation","","First failed check: "+error.check+".","","Expected: "+str(error.expect),
+              "","Actual: "+str(error.actual),"","Raw-hash assertions passed: "+str(sum(c["status"]=="passed" and c["cell"].startswith("anchor1_") for c in cells))+
+              ". After the first failure, the remaining anchors and experiments A and B stop.","",
+              "## Difference samples","","Samples come from the actual file listing or measured values. The full record is in raw/.","","~~~jsonl"]
         desc += [json.dumps(d,ensure_ascii=False) for d in error.evidence]+["~~~",""]
         (OUT/"BLOCKED.md").write_text("\n".join(desc),encoding="utf-8")
     manifest=dict(status=status,start=started.isoformat(),end=now(),command=subprocess.list2cmdline([sys.executable,"-B",str(Path(__file__).resolve())]),

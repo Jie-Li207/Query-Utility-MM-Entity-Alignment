@@ -1,0 +1,6 @@
+# Local inputs, generated ports, checkpoints and results (default EA_* locations).
+local/
+
+# Python bytecode
+__pycache__/
+*.pyc

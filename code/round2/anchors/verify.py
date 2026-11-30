@@ -108,14 +108,14 @@ if __name__=="__main__":
         fail=exc if isinstance(exc,a.Failed) else a.Failed(a.ACTIVE,"valid cell",repr(exc),[])
         record=dict(check=fail.check,expected=fail.expect,actual=fail.actual,samples=fail.evidence)
         a.save(a.RAW/"first_failure.json",record)
-        human=["# BLOCKED","","失败检查为 "+fail.check+"。","","期望为 "+str(fail.expect)+"。",""]
+        human=["# BLOCKED","","Failed check: "+fail.check+".","","Expected: "+str(fail.expect)+".",""]
         if isinstance(fail.actual,list):
-            human+=["| Gallery | 解码器 | 指标 | 表中值 | 实算值 | 历史未舍入值 | 绝对差（对表中值） |",
+            human+=["| Gallery | Decoder | Metric | Printed value | Replayed value | Historical unrounded value | Absolute difference (vs printed) |",
                     "|---|---|---|---:|---:|---:|---:|"]
             human += [f"| {r['gallery']} | {r['decoder']} | {r['metric']} | {r['printed']:.1f} | {r['replay']:.8f} | {r['archive']:.8f} | {r['abs_error_vs_print']:.8f} |"
                       for r in fail.actual if isinstance(r,dict) and "printed" in r]
         else: human += [str(fail.actual)]
-        human+=["","## 逐 seed 和 block 的原始诊断样本","","三元组依次为 link accuracy、identifier F1 和 row F1。","","~~~jsonl",
+        human+=["","## Raw per-seed and per-block diagnostic samples","","Each triple is link accuracy, identifier F1 and row F1.","","~~~jsonl",
                 *[json.dumps(x,ensure_ascii=False) for x in fail.evidence],"~~~",""]
         (OUT/"BLOCKED.md").write_text("\n".join(human),encoding="utf-8")
     a.save(OUT/"run_manifest.json",dict(start=first,end=a.now(),elapsed_s=time.perf_counter()-t,

@@ -58,7 +58,7 @@ Related scripts, each taking the same A-stage directory:
 ### Where files go
 
 `lib/paths.py` decides every input and output location. The default `local/` directory is a sibling of `code/`
-(this repository has no `.gitignore` for it; do not commit its contents). Override with environment variables set
+(the root `.gitignore` excludes it, so its contents are never committed). Override with environment variables set
 before starting Python:
 
 | Variable | Default | Holds |

@@ -1,11 +1,15 @@
 """E11b strong DESAlign. Restore all available images before both training and frozen CPU export."""
+import pathlib as _pathlib
+import sys as _sys
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[1] / "lib"))
+import paths as _project_paths
+
 import sys
 from pathlib import Path
 import argparse, json, hashlib, inspect, random, time, gc, os, platform
 from datetime import datetime,timezone
 
-R = Path(os.environ.get('CANDIDATE_ORIGINAL',str(Path(__file__).resolve().parents[1]/'lib')))
-sys.path.insert(0,str(R))
+from paths import SOURCE as R
 import desalign_gpu_training as orig
 import export_frozen as export
 import confirmatory_data as data
@@ -13,8 +17,8 @@ import numpy as np
 import torch
 from transformers import get_cosine_schedule_with_warmup
 from threadpoolctl import threadpool_limits
-OUT=Path(__file__).resolve().parents[1]
-from experiment_paths import W, R1, NAMES, BUDGET, seal, config
+from experiment_paths import OUT, W, LADDER, NAMES, BUDGET, seal, config
+(OUT/'raw').mkdir(parents=True,exist_ok=True)
 for sub in ('models','emb','prepare'):
     (W/sub).mkdir(parents=True, exist_ok=True)
 
@@ -40,7 +44,7 @@ def prefix(ds,n,seed):
 
 def plan(ds):
     seal(ds)
-    return read(R1/'E1_label_ladder/raw'/(tag(ds)+'_budget_plan.json'))
+    return read(LADDER/'raw'/(tag(ds)+'_budget_plan.json'))
 
 def prepare(ds,seed):
     # The historical seed ID also indexed its development block. New seed masks use
@@ -109,7 +113,7 @@ def train(ds,seed,actual,name_control=False):
     if name_control:
         import pickle
         lang=ds.split('/')[1]
-        salts=read(R1/'E1_label_ladder/optional_names/raw'/(lang+'_features.json'))
+        salts=read(LADDER/'optional_names/raw'/(lang+'_features.json'))
         for kind in ('name','char'):
             with (NAMES/f'dbp_{lang}_{kind}.pkl').open('rb') as inp: feature=pickle.load(inp)
             assert hashlib.sha256(feature.tobytes()).hexdigest()==salts[kind+'_sha256']

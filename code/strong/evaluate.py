@@ -1,7 +1,11 @@
+import pathlib as _pathlib
+import sys as _sys
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[1] / "lib"))
+import paths as _project_paths
+
 from experiment_paths import *
 import argparse,sys,time
 os.environ.update(OMP_NUM_THREADS="2",MKL_NUM_THREADS="2",OPENBLAS_NUM_THREADS="2")
-sys.path.insert(0,str(R))
 import numpy as np
 import query_scope as scope
 from scipy.optimize import linear_sum_assignment

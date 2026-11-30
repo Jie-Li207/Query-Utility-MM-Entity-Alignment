@@ -1,4 +1,10 @@
 """Replay sealed workloads or evaluate newly trained scorers with the original decoding operators."""
+import pathlib as _pathlib
+import sys as _sys
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[1] / "lib"))
+import paths as _project_paths
+
+from paths import directory
 from ladder_train import R,W,OUT,read,put,tag,prefix,plan
 import argparse,time,json,hashlib,gc
 import numpy as np
@@ -128,6 +134,6 @@ if __name__=='__main__':
                 if info.get('complete'):
                     evaluate(info['dataset'],info['seed_index'],info['labels'])
             if not args.watch:break
-            if (W/'train_finished').exists():break
+            if directory('EA_LADDER_DONE',W/'required_finished').exists():break
             time.sleep(5)
 

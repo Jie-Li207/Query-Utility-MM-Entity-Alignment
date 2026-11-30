@@ -1,4 +1,9 @@
-"""Experiment A. Run from any directory. All mutable state stays next to this file."""
+"""Experiment A. Write cell records and summaries in the configured A stage."""
+import pathlib as _pathlib
+import sys as _sys
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[2] / "lib"))
+import paths as _project_paths
+
 import os
 for key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS", "BLIS_NUM_THREADS"):
     os.environ[key] = "2"
@@ -28,13 +33,16 @@ import scipy
 from scipy.optimize import linear_sum_assignment
 from threadpoolctl import threadpool_limits
 
-OUT = Path(__file__).resolve().parent
+from paths import ARTIFACTS, LIB, SOURCE, WORK, input_stage, stage
+
+OUT = stage("A")
+OUT.mkdir(parents=True,exist_ok=True)
 RAW = OUT / "raw"
 GRAPHS = {"FBDB15K/norm":(11050,11178,5), "FBYG15K/norm":(9236,13740,5),
           "DBP15K/zh_en":(6973,17908,5), "DBP15K/fr_en":(2392,18329,3)}
-DEFAULT_SOURCE = str(Path(__file__).resolve().parents[2]/'lib')
-DEFAULT_EXTENSION = str(Path(__file__).resolve().parents[2]/'work'/'ladder_emb')
-DEFAULT_R2 = str(Path(__file__).resolve().parents[2]/'work'/'round2'/'results_round2')
+DEFAULT_SOURCE = str(SOURCE)
+DEFAULT_EXTENSION = str(WORK/'ladder'/'emb')
+DEFAULT_R2 = str(ARTIFACTS)
 EPSILON = 1e-9
 TIME_BUDGET = 90 * 60
 PROCESS = psutil.Process()
@@ -108,11 +116,11 @@ def original(path, names, dependencies):
 
 def load_functions(root):
     project=SimpleNamespace(BASE=root/"public_data/desalign/selected/desalign_datasets")
-    facts=original(root/"confirmatory_data.py",["facts"],dict(b=project)).facts
+    facts=original(LIB/"confirmatory_data.py",["facts"],dict(b=project)).facts
     shim=ModuleType("confirmatory_data")
     shim.facts=facts;shim.b=project
     sys.modules["confirmatory_data"]=shim
-    return original(root/"query_scope.py",["sha","graph_queries","counts","answer","f1"],{})
+    return original(LIB/"query_scope.py",["sha","graph_queries","counts","answer","f1"],{})
 
 
 class Memory:
@@ -154,9 +162,9 @@ def inputs(args,ops,graph):
     n,m,seeds=GRAPHS[graph];tag=graph.replace("/","_")
     identity=args.source/"confirmatory_v27"/f"{tag}_identities.json"
     sealed=read(identity)
-    e14=args.round2/"E14_scale/raw"/f"{tag}_seed0_inputs.json"
+    e14=input_stage(args.round2, "scale")/"raw"/f"{tag}_seed0_inputs.json"
     reference=read(e14)
-    gate=next(z for z in read(args.round2/"E0_checks/raw/seals.json") if z["graph"]==graph)
+    gate=next(z for z in read(input_stage(args.round2, "preflight")/"raw/seals.json") if z["graph"]==graph)
     pairs=np.asarray(sealed["test"],dtype=np.int64)
     left=pairs[:,0];right=np.asarray(sealed["gallery"],dtype=np.int64)
     require((len(left),len(right))==(n,m),"cohort.sizes",(n,m),(len(left),len(right)))
@@ -466,8 +474,8 @@ def csv_rows(path):
 def main(args):
     RAW.mkdir(exist_ok=True)
     cfg=dict(protocol="Experiment A continuation",source=str(args.source),extension=str(args.extension),round2=str(args.round2),scoring_batch=args.batch,
-        source_code={"query_scope.py":file_hash(args.source/"query_scope.py"),
-                     "confirmatory_data.py":file_hash(args.source/"confirmatory_data.py")},
+        source_code={"query_scope.py":file_hash(LIB/"query_scope.py"),
+                     "confirmatory_data.py":file_hash(LIB/"confirmatory_data.py")},
         score="(float32 depth 0 + depth 1 + depth 2)/3, native gallery order",threads=2,
         full_eta="measured pilot linear_sum_assignment call time * (n_full/2048)^2, fixed m",
         elapsed_s="each decoder includes common scoring and its own complete decoding wall time",

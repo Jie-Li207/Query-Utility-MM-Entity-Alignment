@@ -77,7 +77,7 @@ Output files include individual condition JSON/NPZ records, manifests, `aggregat
 
 ## Reproduction integrity
 
-Configuration files are generated from `settings.py` with stable LF line endings. Preserve the generated protocols together with each result tree. Configuration hashes identify those exact files, including descriptive text; do not mix outcomes from a different protocol file. Numerical settings, supervision budgets, cohort boundaries, and random seeds are fixed. The named stages distinguish development diagnostics, the locked main evaluation, and later query-scope experiments. Local protocol locking is not external preregistration.
+Configuration files are generated from `settings.py` with stable LF line endings. Public configuration descriptions omit internal workflow notes, so their byte hashes differ from the original archived versions even where experimental settings are unchanged. Use the matching original protocols for historical replay and separate output directories for new runs. Preserve the generated protocols together with each result tree. Configuration hashes identify those exact files, including descriptive text; do not mix outcomes from a different protocol file. Numerical settings, supervision budgets, cohort boundaries, and random seeds are fixed. The named stages distinguish development diagnostics, the locked main evaluation, and later query-scope experiments. Local protocol locking is not external preregistration.
 
 ## Round-2 experiment code
 

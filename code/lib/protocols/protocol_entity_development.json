@@ -1,0 +1,21 @@
+{
+  "registered_local_date": "2026-10-26",
+  "stage": "development-only falsification; not a test result or deployable algorithm",
+  "question": "Does acquiring one hidden visual feature have material query-loss externalities through a one-to-one entity assignment?",
+  "data": "Original public MMKB FB15K-DB15K VGG16 features, SameAs and FB triples; controlled missingness, not real acquisition traces",
+  "identity_rules": "Remove non-bijective SameAs endpoints and every pair touching a feature hash duplicated anywhere within or across the two full image collections. Sort retained pairs by SHA256 of source-space-target bytes.",
+  "split": "First 128 identities reserved for later training/calibration; next 1536 for development in three disjoint 512-identity blocks; all remaining identities sealed from evaluation. Candidate target ordering shuffled independently.",
+  "seeds": [
+    26101,
+    26102,
+    26103
+  ],
+  "missingness": "Independently hide 50% of all source-side entity images with seed-specific RNG; all target images available. Hidden vectors inaccessible to imputation. Reveals replace one score row, holding other imputed rows fixed to isolate assignment propagation.",
+  "base": "Frozen normalized VGG16 cosine; source missing vectors imputed from available undirected graph neighbors, with two-hop fallback when no observed neighbor. Global maximum-weight bijection versus row-independent argmax.",
+  "queries": "Eight source relation-existence predicates with largest support in each block, restricted to 5%-50% support, then project mapped target IDs. These are explicitly constructed workloads from real triples, not an official benchmark workload.",
+  "primary": "Micro set symmetric-difference loss divided by twice total gold query answers; diagnostic positive gain for one hidden-row reveal, numbers of changed assignments, indirect gain compared with changing only the revealed row (counting set semantics correctly).",
+  "diagnostic_oracles": "Enumerate all single reveals using hidden features and gold query answers ONLY to estimate achievable effects on development data. Never report an oracle as an implementable method.",
+  "premise_gate": "At least 10% of hidden-row reveals change at least one other row and at least 10% of positive query improvement across reveals comes from rows other than the acquired row, in at least two of three blocks.",
+  "retained_controls": "Full-visual assignment upper reference is not guaranteed better; no-visual-query and baseline hits reported; all positive, zero and harmful reveals retained. Unmatched outside-subset entities and incomplete gold links are explicit closed-world limitations.",
+  "compute": "CPU two BLAS threads, no GPU; record wall times. No actual network acquisition cost claim."
+}

@@ -1,9 +1,13 @@
 from pathlib import Path
 import json, hashlib, subprocess
-R = Path(__file__).resolve().parent
-S = R / 'thirdparty/CDMEA/src'
-O = R / 'cdmea_cpu'
-O.mkdir(exist_ok=True)
+from paths import UPSTREAM, WORK
+repo = UPSTREAM / 'CDMEA'
+commit = subprocess.check_output(['git', '-C', str(repo), 'rev-parse', 'HEAD'], text=True).strip()
+if commit != 'c9929cc143d32ea6b9af97069c6f1d43c206c08d':
+    raise ValueError(f'Expected the pinned CDMEA checkout at {repo}, found {commit}')
+S = repo / 'src'
+O = WORK / 'ports' / 'cdmea_cpu'
+O.mkdir(parents=True, exist_ok=True)
 manifest = []
 for name in ['models.py', 'utils.py', 'layers.py', 'loss.py', 'Load.py']:
     original = (S / name).read_text(encoding='utf8')
@@ -21,6 +25,6 @@ for name in ['models.py', 'utils.py', 'layers.py', 'loss.py', 'Load.py']:
     (O / name).write_text(text, encoding='utf8')
     manifest.append(dict(file=name, original_sha256=hashlib.sha256(original.encode()).hexdigest(), cpu_sha256=hashlib.sha256(text.encode()).hexdigest()))
 (O / '__init__.py').write_text('')
-meta = dict(upstream_commit=subprocess.check_output(['git', '-C', str(R / 'thirdparty/CDMEA'), 'rev-parse', 'HEAD'], text=True).strip(), files=manifest, changes=['Native PyTorch index_add substitutes scatter_sum at dim0', 'Loss labels placed on configured CPU', 'Package-relative imports; circular unused model import removed from loss'])
+meta = dict(upstream_commit=commit, files=manifest, changes=['Native PyTorch index_add substitutes scatter_sum at dim0', 'Loss labels placed on configured CPU', 'Package-relative imports; circular unused model import removed from loss'])
 (O / 'port_manifest.json').write_text(json.dumps(meta, indent=2))
 print(json.dumps(meta, indent=2))

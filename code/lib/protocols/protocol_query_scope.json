@@ -2,20 +2,32 @@
   "locked_date_local": "2026-10-31",
   "status": "Specified before v53 quality outcomes; local protocol, not external preregistration",
   "purpose": "Strengthen v52 with a falsifiable operational consequence and population-disjoint visual evidence, without relabeling old diagnostics as confirmation.",
-  "exclusions": "RootLedger studies certified mutable prediction snapshots; VisLine compiles identity evolution. This revision studies fixed-catalog candidate interfaces and query-level matching scope. It does not introduce snapshot maintenance, certification, identity evolution, or claim generic set-dependence as new.",
-  "graph_cohorts": {"FBDB15K/norm": [8192,9216], "FBYG15K/norm": [8192,9216], "DBP15K/zh_en": [4096,5120]},
+  "graph_cohorts": {
+    "FBDB15K/norm": [
+      8192,
+      9216
+    ],
+    "FBYG15K/norm": [
+      8192,
+      9216
+    ],
+    "DBP15K/zh_en": [
+      4096,
+      5120
+    ]
+  },
   "cohort_audit": "Offsets are within the original sealed test lists. Earlier systems runs evaluated prefixes8192 on FBDB/FBYG and4096 on ZH-EN. Four consecutive256-source blocks are reserved here. FR-EN has insufficient unseen sources and is not reused as confirmation. Existing frozen transductive representations still contain these unlabeled nodes; all prior train/dev and scored source endpoints are excluded.",
   "graph_scorers": "All eight applicable frozen DESAlign50 model/mask seeds. Reranker is fixed mean depth0/1/2 cosine. No checkpoint or result selection.",
   "retrievers": "Depth0 cosine; CSLS10 on depth0 with target-density statistics fixed using the whole source KG (not query sources); HNSW M16 efConstruction100 efSearch64 on depth0. Each produces k=1,4,16,64 against the same full target gallery. Reranking scores stay identical. CSLS is an established density correction already present in DESAlign/CDMEA, not a new method. An ANN control is not a learned-blocking reproduction.",
   "queries": "Choose up to16 relation-existence and32 relation-object predicates using development sources only, at least3 dev members and no more than50percent dev support, ordered by SHA256 of key. Add fixed two-hop conditions from8 hash-selected source relations; keep up to16 with eligible dev support. Evaluate every chosen predicate including empty answers. No test-quality or support-based selection. Source facts may be read to execute predicates.",
   "comparisons": "Full256-source materialization vs predicate-first matching on each selected source subset. row: rerank own retrieved edges; edge: max-cardinality then max-score partial injection; pool: injection over union of candidate targets. Separate fixed-full-pool predicate-first control from predicate-local-pool to distinguish competition removal from candidate-support change. Edge connected-component closure is a classical exact decomposition control with deterministic component order, not a new matching algorithm.",
   "primary_endpoints": "Fraction of nonempty predicate answers differing from the fixed full-source materialized mapping; affected source-decision fraction; paired QueryF1 difference. Record raw TP/FP/FN and cardinality, edge/pool recall, pool size, component sizes, retrieval/scoring/decoding times and matrix bytes.",
-  "success_criteria": "Operational effect is practically material if predicate-first answers differ for at least5percent of nonempty queries in at least2 of3 graph corpora at prespecified k16 for cosine and CSLS. Row negative control and component-closure equality must have zero unexplained answer mismatches. This is not a WA acceptance gate. Pooling benefit is not presumed; all signs and failures are retained.",
+  "success_criteria": "Operational effect is practically material if predicate-first answers differ for at least5percent of nonempty queries in at least2 of3 graph corpora at prespecified k16 for cosine and CSLS. Row negative control and component-closure equality must have zero unexplained answer mismatches. Pooling benefit is not presumed; all signs and failures are retained.",
   "statistics": "Paired crossed model-seed/block bootstrap10000 replicates, fixed RNG53001, conditional on graph corpus. Never pool shared graph populations as independent samples. Report all k and retrievers, not the best.",
   "retail_confirmation": "Independent public blamm/retail_visual_rag_pipeline, CVPR2025 FGVC workshop, 367 equivalence classes with3 official-test images each. Use filename-ordered first image as catalog representative and the other2 as separate source catalogs. Hash-order classes:64fit,64dev, remaining239test. Fit2 correspondences per fit identity=128labels. No identity overlap with dev/test. The original dataset's classes are retail equivalence groups, not verified individual SKU identity. This is an explicitly derived catalog-linking protocol, not the original classification benchmark. Keep exact-image cross-split duplicate audit and report exclusions before quality scoring.",
   "retail_controls": "Frozen CLIP ViT-B/32 image cosine and ridge residual alignment W=I+X^T(XX^T+I)^-1(Y-X),128fit pairs, fixedlambda1, both normalized; same embeddings/candidatebudgets and no tuning. Zero-label cosine and CSLS10 retrievers; ridge reranker primary and zero-label reranker control. Gallery comprises every eligible evaluation-class representative, sources partitioned into four hash-ordered approximately60-identity blocks per source catalog,8blocks total. No gold insertion into retrieval.",
   "retail_queries": "Price<=1,2,3,5,10 in original currency; nonmissing discount; different_sorts=yes; brand/category equality keys chosen on dev source metadata by hash, up to8each with at least2dev support. Predicates use source promotion metadata; they are executable controlled queries, not user logs. Keep empty predicates and all results. Repeat the scope and candidate comparisons above. Bootstrap by identity block with both source views together; do not call the views independent identities.",
   "retail_hypothesis": "At k4 (small239-target catalog), edge and pool differ by at least1 QueryF1 point in absolute value or predicate-first matching changes at least5percent of nonempty answers. Direction is unspecified. Failure to replicate is reported, not replaced by a favorable cohort.",
   "validation": "Independent set/SQLite answers, exhaustive small solver fixtures, edge-support and injection checks, full-vs-component objective equality, source/target permutation invariance audit, originalprotocol/checkpoint/data hashes, no output overwrites. Ties and infeasible partial maps are reported explicitly.",
-  "resources": "D-drive artifacts; CPU2threads; serial measured runs. GPU feature encoding only when free, memorycapped and small batches. No interrupting other tasks; no external paid service; no public upload in this revision. Source-only core release contains no comments, weights, data or logs."
+  "resources": "CPU2threads; serial measured runs. GPU feature encoding only when free, memorycapped and small batches."
 }

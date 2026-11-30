@@ -1,0 +1,25 @@
+{
+  "status": "development-only feasibility test",
+  "frozen_at_local": "2026-10-26",
+  "question": "Can workload-consistent minimum expected symmetric-difference decisions improve query answers from a fixed low-shot multimodal matcher, compared with identity-optimal matching?",
+  "prior_art": "Li and Deshpande, Consensus Answers for Queries over Probabilistic Databases, PODS 2009, https://www.cs.umd.edu/~amol/papers/pods09.pdf. Minimum expected query loss is NOT claimed new. Sinkhorn and capacitated assignment are NOT new.",
+  "inputs": "Only final epoch-50 DESAlign v9 development score matrices; depth2 primary, depth0 ablation. Same 128 training pairs, 3 disjoint development blocks, missingness and full-feature reference. No sealed test evaluation.",
+  "posterior_surrogate": "Doubly stochastic Sinkhorn on exp(scores/0.05), 500 fixed iterations in float64; not asserted to equal true matching posterior. Report marginal residual. Alternative 0.01 and 0.10 are sensitivity diagnostics, not selectable primary methods.",
+  "query_decisions": "Fixed source membership U, q=U P. A feasible deterministic mapping maximizes sum_i U_i dot q_pi(i), via Hungarian as correctness reference. This minimizes surrogate expected total symmetric difference for the full fixed workload.",
+  "baselines": [
+    "cosine Hungarian",
+    "posterior Hungarian (identity Bayes decision)",
+    "independent threshold at 0.5",
+    "independent top-k with known source query cardinality",
+    "row-softmax followed by consensus assignment"
+  ],
+  "metrics": [
+    "query symmetric difference/(2 gold answer count)",
+    "micro precision recall",
+    "pair Hits@1 for diagnostic mappings only",
+    "feasibility of joint query signatures and capacities",
+    "score processing and decision time separately",
+    "number of distinct source query signatures"
+  ],
+  "success_gate": "At temperature 0.05, depth2 initial: at least 10% relative query-loss reduction over the best feasible identity baseline in all three development blocks, and no more than 2% relative degradation versus independent top-k. No method selection on test."
+}

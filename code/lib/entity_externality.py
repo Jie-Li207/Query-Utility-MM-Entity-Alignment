@@ -4,13 +4,14 @@ os.environ['OMP_NUM_THREADS']='2'
 os.environ['MKL_NUM_THREADS']='2'
 import sys,json,hashlib,time,collections
 from pathlib import Path
-R=Path(__file__).resolve().parent;sys.path.insert(0,str(R/'deps'))
+from paths import SOURCE, protocol as protocol_path
+R=SOURCE
 import h5py,numpy as np
 from scipy.sparse import csr_matrix
 from scipy.optimize import linear_sum_assignment
 from threadpoolctl import threadpool_limits
 threadpool_limits(2)
-D=R/'public_data/mmkb';O=R/'entity_v5';O.mkdir(exist_ok=True)
+D=R/'public_data/mmkb';O=R/'entity_v5';O.mkdir(parents=True,exist_ok=True)
 def norm(x):return x/np.maximum(np.linalg.norm(x,axis=-1,keepdims=True),1e-12)
 def digest(x):return hashlib.sha256(x).hexdigest()
 def load():
@@ -69,6 +70,6 @@ def main():
   out=dict(block=block,seed=seed,n=n,hidden=len(hidden),query_answers=int(G.sum()),base_query_loss=base_loss,full_visual_query_loss=loss(full,U,G),base_hits=float(np.mean(p==gold)),full_visual_hits=float(np.mean(full==gold)),row_independent_hits=float(np.mean(S.argmax(1)==gold)),externality_fraction=float(np.mean([r['other_changed']>0 for r in records])),positive_reveals=sum(r['gain']>1e-10 for r in records),harmful_reveals=sum(r['gain'] < -1e-10 for r in records),positive_gain_mass=positive,positive_indirect_mass=indirect,indirect_positive_ratio=indirect/max(positive,1e-12),best_single_gain=max(r['gain'] for r in records),assignment_median_s=float(np.median([r['assignment_s'] for r in records])))
   summaries.append(out);(O/f'block{block}_reveals.json').write_text(json.dumps(records,indent=2));print(json.dumps(out),flush=True)
   manifests.append(dict(block=block,seed=seed,sources=[a.decode('latin1') for a in source],targets=[b.decode('latin1') for b in target],gold=gold.tolist(),hidden=hidden.tolist(),queries=queryids,observed_node_mask_sha256=digest(observed.tobytes())))
- (O/'manifest.json').write_text(json.dumps(dict(protocol_sha256=digest((R/'protocol_entity_development.json').read_bytes()),script_sha256=digest(Path(__file__).read_bytes()),eligible_pairs=len(pairs),blocks=manifests,sealed_identity_hashes=[digest(a+b) for a,b in pairs[1664:]],elapsed_s=time.perf_counter()-start),indent=2))
+ (O/'manifest.json').write_text(json.dumps(dict(protocol_sha256=digest(protocol_path('protocol_entity_development.json').read_bytes()),script_sha256=digest(Path(__file__).read_bytes()),eligible_pairs=len(pairs),blocks=manifests,sealed_identity_hashes=[digest(a+b) for a,b in pairs[1664:]],elapsed_s=time.perf_counter()-start),indent=2))
  (O/'summary.json').write_text(json.dumps(summaries,indent=2))
 if __name__=='__main__':main()

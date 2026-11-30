@@ -1,4 +1,9 @@
 """Collect frozen main-test mappings, constructing missing Table II maps from frozen features."""
+import pathlib as _pathlib
+import sys as _sys
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[1] / "lib"))
+import paths as _project_paths
+
 import argparse
 import csv
 import hashlib
@@ -13,12 +18,13 @@ for key in ("MKL_NUM_THREADS","OPENBLAS_NUM_THREADS","OMP_NUM_THREADS"):
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 
-OUT=Path(__file__).resolve().parents[1]
-R1=Path(os.environ.get("R1_HOME",str(Path(__file__).resolve().parents[1]/'work'/'round1')))
-ORIG=Path(os.environ.get("CANDIDATE_ORIGINAL",str(Path(__file__).resolve().parents[1]/'lib')))
+from paths import CODE, LIB, SOURCE, WORK, stage
+
+OUT=stage("row_answers")
+ORIG=SOURCE
 OLD=ORIG/"confirmatory_v27"
-E1=R1/"outputs/results/E1_label_ladder"
-E5=R1/"outputs/results/E5_seed_balance"
+E1=stage("label_ladder")
+E5=stage("tables")
 TAGS={"FBDB15K_norm":3,"FBYG15K_norm":2,"DBP15K_zh_en":3,"DBP15K_fr_en":2}
 SCORERS=("Visual cosine","Anchor graph","Equal mixture","DES base","DES depth 2","DES + TFP","CDMEA 50","CDMEA 200")
 REGIMES=("closed","expanded")
@@ -78,9 +84,9 @@ def record(entries,name,b,reg,scores):
     entries[name][f"{reg}_{b}_dense"]=linear_sum_assignment(scores,maximize=True)[1]
 
 def new_graph(tag,seed):
-    scratch=Path(os.environ["CANDIDATE_WORK"])
+    scratch=WORK/"ladder"
     scratch.mkdir(parents=True, exist_ok=True)
-    sys.path.insert(0,str(E1/"code"));sys.path.insert(0,str(ORIG))
+    sys.path[:0]=[str(CODE/"label_ladder"),str(LIB)]
     from ladder_train import prepare
     from tfp_numpy import norm,propagate
     from scipy.sparse import csr_matrix
@@ -100,7 +106,7 @@ def new_graph(tag,seed):
     z=z0.copy()
     for _ in range(8):z=.15*z0+.85*(A@z)
     z=norm(z)
-    path=R1/"work/ladder/emb"/f"{tag}_n128_seed{seed}_d0.npy"
+    path=WORK/"ladder/emb"/f"{tag}_n128_seed{seed}_d0.npy"
     feat=np.load(path,mmap_mode="r")
     man=read(OLD/f"{tag}_identities.json")
     selected=np.unique(np.r_[np.asarray(man["test"][:2048]).ravel(),np.asarray(man["gallery"])])
@@ -117,17 +123,16 @@ def new_graph(tag,seed):
                 record(entries,names[2],b,reg,.5*(visual+anchor))
                 record(entries,names[3],b,reg,feat[l]@feat[r].T)
                 record(entries,names[4],b,reg,tfp[np.searchsorted(selected,l)]@tfp[np.searchsorted(selected,r)].T)
-    for name in names:save(tag,name,seed,128,128,entries[name],[str(path),str(E5/"code/new_desalign.py"),str(loc)])
+    for name in names:save(tag,name,seed,128,128,entries[name],[str(path),str(CODE/"tables/new_desalign.py"),str(loc)])
 def new_cd(tag,seed):
     # Replay the released scorer from its exported, already normalized image/joint state.
     import torch
     torch.backends.cuda.matmul.allow_tf32=False
-    sys.path.insert(0,str(ORIG/"cdmea_cpu"))
-    from utils import pairwise_distances,csls_sim
+    from cdmea_cpu.utils import pairwise_distances,csls_sim
     def distance(E,l,r):return 1-csls_sim(1-pairwise_distances(E[l],E[r]),3)
     for epoch in (50,200):
         stem=f"{tag}_block{seed}_epoch{epoch}"
-        p=R1/"work/seed_balance/cdmea"/(stem+"_features.npz")
+        p=WORK/"seed_balance/cdmea"/(stem+"_features.npz")
         audit=read(E5/"raw/cdmea_training"/(stem+"_export.json"))
         assert hashlib.file_digest(p.open("rb"),"sha256").hexdigest()==audit["features_sha256"]
         with np.load(p) as z:
@@ -142,7 +147,7 @@ def new_cd(tag,seed):
                     if reg=="closed":
                         reference=next(x for x in audit["main"] if x["block"]==b)
                         assert hashlib.sha256(S.tobytes()).hexdigest()==reference["score_sha256"],(tag,seed,b,epoch)
-        save(tag,f"CDMEA {epoch}",seed,128,128,entries[f"CDMEA {epoch}"],[str(p),str(E5/"code/train_cdmea.py")])
+        save(tag,f"CDMEA {epoch}",seed,128,128,entries[f"CDMEA {epoch}"],[str(p),str(CODE/"tables/train_cdmea.py")])
 if __name__=="__main__":
     parser=argparse.ArgumentParser();parser.add_argument("mode",choices=("frozen","controls","cdmea"));parser.add_argument("--graph",choices=TAGS);args=parser.parse_args()
     MAP.mkdir(parents=True,exist_ok=True)

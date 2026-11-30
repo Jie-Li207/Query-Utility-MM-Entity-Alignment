@@ -1,9 +1,10 @@
 """Frozen identity manifests and query workloads. No model-quality selection."""
 import json,hashlib,collections
 from pathlib import Path
+from paths import SOURCE, protocol as protocol_path
 import numpy as np
 import desalign_baseline as b
-R=Path(__file__).resolve().parent;O=R/'confirmatory_v27';O.mkdir(exist_ok=True)
+R=SOURCE;O=R/'confirmatory_v27';O.mkdir(parents=True,exist_ok=True)
 DATASETS=['FBDB15K/norm','FBYG15K/norm','DBP15K/zh_en','DBP15K/fr_en']
 def sha(x):return hashlib.sha256(x).hexdigest()
 def load_pairs(dataset):
@@ -20,7 +21,7 @@ def load_pairs(dataset):
  pairs=np.array(pairs,np.int64);assert len(np.unique(pairs[:,0]))==len(pairs)==len(np.unique(pairs[:,1]));assert len(pairs)>=3712
  train=pairs[:128];dev=pairs[128:1664];test=pairs[1664:];assert not set(train.ravel())&set(dev.ravel());assert not set(np.r_[train.ravel(),dev.ravel()])&set(test.ravel())
  gallery=np.array(sorted(set(maps[1].values())-set(pairs[:1664,1])),np.int64);assert set(test[:,1])<=set(gallery)
- return dict(dataset=dataset,eligible_count=len(pairs),sealed_hash_verified=True,original_sealed_count=len(sealed),original_sealed_list_sha256=sha(json.dumps(sealed).encode()),train=train.tolist(),dev=dev.tolist(),test=test.tolist(),gallery=gallery.tolist(),protocol_sha256=sha((R/'protocol_confirmatory.json').read_bytes()))
+ return dict(dataset=dataset,eligible_count=len(pairs),sealed_hash_verified=True,original_sealed_count=len(sealed),original_sealed_list_sha256=sha(json.dumps(sealed).encode()),train=train.tolist(),dev=dev.tolist(),test=test.tolist(),gallery=gallery.tolist(),protocol_sha256=sha(protocol_path('protocol_confirmatory.json').read_bytes()))
 def facts(dataset,side):
  T=np.loadtxt(b.BASE/dataset/f'triples_{side}',dtype=np.int64);exist=collections.defaultdict(set);value=collections.defaultdict(set)
  for h,r,t in T:exist[int(r)].add(int(h));value[int(r),int(t)].add(int(h))

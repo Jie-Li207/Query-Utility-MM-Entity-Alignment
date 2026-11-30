@@ -1,4 +1,9 @@
-"""Read-only anchor replay for TKDE Review 2. Run with Python -B."""
+"""Read-only validation of archived score anchors. Run with Python -B."""
+import pathlib as _pathlib
+import sys as _sys
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[2] / "lib"))
+import paths as _project_paths
+
 import os
 for variable in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
     os.environ[variable] = "2"
@@ -18,14 +23,16 @@ from datetime import datetime, timezone
 import numpy as np
 from threadpoolctl import threadpool_limits
 
-OUT = Path(__file__).resolve().parent
+from paths import LIB, SOURCE, WORK as SCRATCH, stage
+
+OUT = stage("anchors") / "initial"
 RAW = OUT / "raw"
-WORK = Path(__file__).resolve().parents[2] / "lib"
+WORK = SOURCE
 ARCH = WORK / "confirmatory_v27"
 FROZEN = WORK / "frozen_v27"
-ROUND2 = Path(__file__).resolve().parents[2] / "work" / "round2" / "results_round2"
-LADDER = Path(__file__).resolve().parents[2] / "work" / "ladder_emb"
-R1 = Path(__file__).resolve().parents[2] / "work" / "round1" / "outputs" / "results"
+ROW_ANSWERS = stage("row_answers")
+LADDER = SCRATCH/"ladder"/"emb"
+LADDER_RESULTS = stage("label_ladder")
 GRAPHS = {"FBDB15K_norm":5, "FBYG15K_norm":5, "DBP15K_zh_en":5, "DBP15K_fr_en":3}
 ACTIVE = "initialization"
 started = datetime.now(timezone.utc)
@@ -128,7 +135,7 @@ def coverage(inv):
             pattern=(f"*__{graph}_block{seed}_initial_test0_closed_depth2.json" if typ=="score_sha256_reference"
                      else f"*__{graph}_block{seed}_initial"+("" if typ=="depth0" else "_"+typ)+"_node_embeddings.npy")
             expected_dir=ARCH/"results" if typ=="score_sha256_reference" else FROZEN
-            alt=LADDER/f"{graph}_n128_seed{seed}_d{typ[-1]}.npy" if typ.startswith("depth") else R1/"E1_label_ladder/raw"/f"{graph}_n128_seed{seed}_eval.json"
+            alt=LADDER/f"{graph}_n128_seed{seed}_d{typ[-1]}.npy" if typ.startswith("depth") else LADDER_RESULTS/"raw"/f"{graph}_n128_seed{seed}_eval.json"
             extra = {"path":str(alt),"exists":alt.is_file()}
             if typ=="score_sha256_reference" and alt.is_file():
                 alternate = read(alt)
@@ -147,13 +154,13 @@ def coverage(inv):
     return dict(covered=available)
 
 def table_inputs():
-    table=ROUND2/"E13_row_answers/table.tex"
+    table=ROW_ANSWERS/"table.tex"
     return [[tuple(float(v.strip()) for v in field.split("/")) for field in line.split("&")[1:]]
             for raw in table.read_text().splitlines() if (line:=raw.strip().rstrip(chr(92)).strip()).startswith(("FB--DB &","FB--YG &","ZH--EN &","FR--EN &"))]
 
 def replay(graph,seed,block):
     import query_scope as scope
-    maps=ROUND2/"E13_row_answers/raw/maps"/f"{graph}__DES_depth_2__128__s{seed}.npz"
+    maps=ROW_ANSWERS/"raw/maps"/f"{graph}__DES_depth_2__128__s{seed}.npz"
     result={}
     with np.load(maps) as m:
         for reg in ("closed","expanded"):
@@ -222,7 +229,8 @@ def gpu_info():
 if __name__=="__main__":
     if (OUT/"BLOCKED.md").exists() or (OUT/"run_manifest.json").exists():
         sys.exit("Sealed run. See the existing run_manifest.json.")
-    sys.path.insert(0,str(WORK))
+    RAW.mkdir(parents=True,exist_ok=True)
+    sys.path.insert(0,str(LIB))
     status="anchors_passed"
     error=None
     try:
@@ -233,7 +241,7 @@ if __name__=="__main__":
         record=dict(check=error.check,expected=error.expect,actual=error.actual,cell=ACTIVE,
                     samples=error.evidence,stopped_utc=now())
         save(RAW/"first_failure.json",record)
-        desc=["# BLOCKED — TKDE 审稿补实验","","首个失败检查为 "+error.check+"。","","期望："+str(error.expect),
+        desc=["# BLOCKED — anchor validation","","首个失败检查为 "+error.check+"。","","期望："+str(error.expect),
               "","实际："+str(error.actual),"","通过的原始哈希断言："+str(sum(c["status"]=="passed" and c["cell"].startswith("anchor1_") for c in cells))+
               "。第一个失败后，后续锚点及实验 A、B 停止。","",
               "## 差异样本","","样本来自实际文件清单或实测值。完整记录见 raw/。","","~~~jsonl"]
@@ -243,7 +251,7 @@ if __name__=="__main__":
                   cwd=str(Path.cwd()),python=sys.version,platform=platform.platform(),gpu=gpu_info(),
                   threads={k:os.environ[k] for k in ("OMP_NUM_THREADS","MKL_NUM_THREADS","OPENBLAS_NUM_THREADS")},
                   packages={k:metadata.version(k) for k in ("numpy","scipy","torch","threadpoolctl")},
-                  prereg_sha256=sha((OUT/"PREREG.md").read_bytes()),script_sha256=sha(Path(__file__).read_bytes()),
+                  prereg_sha256=sha((stage("anchors")/"PREREG.md").read_bytes()),script_sha256=sha(Path(__file__).read_bytes()),
                   cells=cells,first_failed_check=error.check if error else None)
     save(OUT/"run_manifest.json",manifest)
     if error: sys.exit("BLOCKED: "+error.check)

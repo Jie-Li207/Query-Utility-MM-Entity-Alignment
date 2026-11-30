@@ -4,6 +4,11 @@ Usage: python price_queries.py --evidence ../evidence --output results
 Each Abt-Buy_block*.npz stores left/right (zero-based raw CSV positions), and
 gold/edge/pool/gated (target positions within right, with -1 denoting abstention).
 """
+import pathlib as _pathlib
+import sys as _sys
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[1] / "lib"))
+
+import paths as layout
 
 import argparse
 import csv
@@ -18,7 +23,7 @@ from zipfile import ZipFile
 import numpy as np
 
 
-ZIP_SHA = "b9ff2937d97371b7a00b0a97033213bfbdee24e8f1a0718a41ea8364472a8ff8"
+ZIP_SHA = layout.reference("abt_archive")
 AMOUNT = re.compile(r"\$(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)\.[0-9]{2}")
 BANDS = ("unknown", "below 100", "100 to below 500", "500 and above")
 DECODERS = ("edge", "pool", "gated")
@@ -128,11 +133,11 @@ def write_csv(path, rows):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--evidence", type=Path, required=True)
-    p.add_argument("--output", type=Path, required=True)
+    p.add_argument("--evidence", type=Path, help="Optional directory containing both the original archive and the block maps.")
+    p.add_argument("--output", type=Path, default=layout.stage("price_queries"))
     args = p.parse_args()
-    source, target, pairs = load_catalogs(args.evidence / "Abt-Buy.zip")
-    blocks = [args.evidence / f"Abt-Buy_block{k}.npz" for k in (0, 1)]
+    source, target, pairs = load_catalogs((args.evidence or layout.WORK / "catalog/data") / "Abt-Buy.zip")
+    blocks = [(args.evidence or layout.stage("catalog_reference")) / f"Abt-Buy_block{k}.npz" for k in (0, 1)]
     seen, rows = set(), []
     for block in blocks:
         left, local = compare_block(block, source, target, pairs)

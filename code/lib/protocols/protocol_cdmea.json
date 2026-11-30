@@ -1,0 +1,10 @@
+{
+  "purpose": "Recent direct baseline under the same low-shot query protocol; not a new method",
+  "source": "SIGIR2025 CDMEA, https://github.com/sutaoyu/CDMEA, commit c9929cc143d32ea6b9af97069c6f1d43c206c08d",
+  "data": "Exactly v9 FBDB inputs, 128 reserved supervised pairs, same 50% source image mask and three sealed-development blocks. First smoke run checks resources and tensor correctness without evaluating labels.",
+  "training": "Official 300-dimensional modalities, 2-layer relational reflection encoder, AdamW lr0.0005 weight_decay0, contrastive tau0.1, dropout0, gradient clip1.0. All 128 labels in one batch. Fixed 50 epochs for equal-update-budget diagnostic, continue the same run to official 200 epochs as primary recent-method reference. No pseudo-label iteration and no selection using test or development scores.",
+  "compute": "CPU, two threads. Activation checkpointing is mathematically equivalent and small-graph forward/input/relation/parameter gradients were compared against released layer operations, all maximum errors zero. Native index_add replaces scatter_sum.",
+  "inference": "Official CDI score: negative of joint CSLS distance minus 0.2 visual CSLS distance, divided by 4 to express normalized-cosine units. This scale follows algebra of normalized squared Euclidean distance and CSLS, not quality tuning. Also retain raw official score and plain cosine for transparent controls. Query projection uses the existing fixed tau0.05 in normalized units.",
+  "fairness_limits": "128-label noniterative setting differs from published 20/50/80-percent iterative training. We will not call these published headline-score reproductions. Common data, features, label identities and machine conditions are used. Fifty-epoch and 200-epoch costs/results are reported separately.",
+  "outputs": "Raw score matrices, epoch logs, exact data and code hashes, final checkpoints, query/identity metrics; no shipped repository prediction files or pretrained result arrays used."
+}

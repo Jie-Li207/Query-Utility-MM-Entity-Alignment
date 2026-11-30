@@ -1,0 +1,26 @@
+{
+  "purpose": "Cross-KG development replication and visual-necessity audit, not a new method claim",
+  "datasets": [
+    "FBYG15K/norm",
+    "DBP15K/zh_en",
+    "DBP15K/fr_en"
+  ],
+  "source": "DESAlign official processed public archive, verified_downloads.json",
+  "split": "For each corpus: remove non-bijective gold endpoints, absent images, and pairs touching any exact-duplicate feature vector in either complete KG; sort eligible pairs by SHA256(source URI + space + target URI). Reserve first 128 training pairs, next 1536 as three disjoint 512 development blocks. Everything else remains test-sealed. No pseudo-labeling or checkpoint selection.",
+  "masks": "Seeds 26201,26202,26203. For each block, permute target order, then mask 50% of source images using source entities sorted by URI. Natural missing images remain missing. Initial random features estimated from observed features only.",
+  "queries": "Eight source-side relation-existence predicates chosen by decreasing source development support, between 5% and 50% selectivity; tie by relation ID. No target truth used to select queries. This is a constructed workload over public KGs, not an official query benchmark.",
+  "model": "DESAlign official noniterative components, same CPU port and fixed 50 epochs as v9, 128 seed pairs. FB models use_intermediate=0 as upstream config; DBP uses 1. Name/character features disabled across all compared variants, disclosed as a restricted-modal setting. Save only final scores for evaluation.",
+  "conditions": [
+    "50% source-visual availability during training, initial inference",
+    "same trained model with all available source images at inference",
+    "independently trained model without any image modality; same seeds/epochs/labels"
+  ],
+  "primary_metrics": [
+    "query symmetric difference/(2 gold cardinality)",
+    "entity Hits@1",
+    "joint answer feasibility",
+    "inference and decision time"
+  ],
+  "decision": "Replicate v10 fixed consensus tau0.05, all controls including v10a column-softmax. Retain failures. Cross-dataset overlap: FB corpora share FB; DBP language pairs share English, so they are not independent entity populations.",
+  "publication_limits": "Official paper reports 500-epoch baselines while released stage0 shell uses 50; these are budget-matched 50-epoch adaptations, not a claim to reproduce published headline scores. Existing FBDB v9 remains unchanged."
+}

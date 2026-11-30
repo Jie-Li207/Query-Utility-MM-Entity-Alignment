@@ -1,8 +1,11 @@
 from pathlib import Path
-import hashlib, json
-R = Path(__file__).resolve().parent
-src = R / 'thirdparty/DESAlign'
-dst = R / 'desalign_cpu'
+import hashlib, json, subprocess
+from paths import UPSTREAM, WORK
+src = UPSTREAM / 'DESAlign'
+commit = subprocess.check_output(['git', '-C', str(src), 'rev-parse', 'HEAD'], text=True).strip()
+if commit != 'd22eb74130c77d5c6bb29b1e47e5ee7286400155':
+    raise ValueError(f'Expected the pinned DESAlign checkout at {src}, found {commit}')
+dst = WORK / 'ports' / 'desalign_cpu'
 log = []
 for folder in ['model', 'src']:
     for p in (src / folder).glob('*.py'):
@@ -21,5 +24,5 @@ for folder in ['model', 'src']:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(new, encoding='utf8')
         log.append(dict(source=str(p.relative_to(src)), original_sha256=hashlib.sha256(p.read_bytes()).hexdigest(), port_sha256=hashlib.sha256(target.read_bytes()).hexdigest(), changed=text != new))
-(dst / 'port_manifest.json').write_text(json.dumps(dict(upstream_commit='d22eb74130c77d5c6bb29b1e47e5ee7286400155', changes=['CUDA tensor placement changed to CPU', 'Equivalent edge-only sparse-matmul gradient instead of dense NxN intermediate', 'Equivalent separable attention logit evaluation instead of concatenated edge features'], files=log), indent=2))
+(dst / 'port_manifest.json').write_text(json.dumps(dict(upstream_commit=commit, changes=['CUDA tensor placement changed to CPU', 'Equivalent edge-only sparse-matmul gradient instead of dense NxN intermediate', 'Equivalent separable attention logit evaluation instead of concatenated edge features'], files=log), indent=2))
 print('Prepared', len(log), 'source files')

@@ -1,9 +1,16 @@
+import pathlib as _pathlib
+import sys as _sys
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[1] / "lib"))
+import paths as _project_paths
+
 from pathlib import Path
 import json,itertools,datetime,csv
 import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
-base=Path(__file__).resolve().parents[1]
+from paths import stage
+
+base=stage('scale')
 files=sorted((base/'raw').glob('*_s[012]_n[0-9]*.json'))
 raw=[json.loads(f.read_text()) for f in files]; s=pd.DataFrame(r['summary'] for r in raw)
 assert len(s)==45 and not s.duplicated(['graph','n','seed']).any()

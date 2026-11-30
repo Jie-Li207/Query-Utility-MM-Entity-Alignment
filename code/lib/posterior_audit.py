@@ -1,8 +1,9 @@
 import json,hashlib
 from pathlib import Path
+from paths import SOURCE
 import numpy as np
 import query_consensus as c
-R=Path(__file__).resolve().parent;O=R/'posterior_v16';O.mkdir(exist_ok=True)
+R=SOURCE;O=R/'posterior_v16';O.mkdir(parents=True,exist_ok=True)
 def residual(P):return float(max(np.max(abs(P.sum(0)-1)),np.max(abs(P.sum(1)-1))))
 def rounded(P):
  X=np.asarray(P,dtype=np.float64).copy();assert np.all(np.isfinite(X)) and X.min()>=0

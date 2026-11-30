@@ -3,6 +3,7 @@ import os
 os.environ['OMP_NUM_THREADS']='2';os.environ['MKL_NUM_THREADS']='2'
 import json,time,hashlib,collections,argparse,gc
 from pathlib import Path
+from paths import SOURCE
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 from scipy.special import logsumexp
@@ -11,7 +12,7 @@ from scipy.sparse.csgraph import min_weight_full_bipartite_matching
 from threadpoolctl import threadpool_limits
 from posterior_audit import rounded,residual
 threadpool_limits(2)
-R=Path(__file__).resolve().parent;O=R/'confirmatory_v27';RESULT=O/'results';RESULT.mkdir(exist_ok=True)
+R=SOURCE;O=R/'confirmatory_v27';RESULT=O/'results';RESULT.mkdir(parents=True,exist_ok=True)
 def assignment(S):return linear_sum_assignment(S,maximize=True)[1]
 def stable(S,verify=True):
  n,m=S.shape;pref=np.argsort(-S,axis=1,kind='stable');nxt=np.zeros(n,int);owner=np.full(m,-1);p=np.full(n,-1);free=collections.deque(range(n))

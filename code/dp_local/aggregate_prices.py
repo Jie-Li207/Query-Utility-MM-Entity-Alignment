@@ -1,4 +1,9 @@
 """Summarize complete E2 and graph E3 checkpoints with conditional crossed intervals."""
+import pathlib as _pathlib
+import sys as _sys
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[1] / "lib"))
+
+import paths as layout
 import argparse
 from collections import defaultdict
 import csv
@@ -8,7 +13,7 @@ import re
 
 import numpy as np
 
-RESULTS = Path(__file__).resolve().parents[2]
+RESULTS = layout.ARTIFACTS
 GNAME = {"DBP15K_zh_en":"ZH--EN","FBDB15K_norm":"FB--DB","FBYG15K_norm":"FB--YG"}
 GEN = {"csls10":"CSLS-10","hnsw":"HNSW","cosine":"Cosine","CDMEA-50":"CDMEA-50","CDMEA-200":"CDMEA-200"}
 
@@ -56,7 +61,7 @@ def latex(path, caption, tab, head, body):
 
 
 def e2():
-    base=RESULTS/"E2_graph_dp_local"
+    base=layout.stage("dp_local")
     raw=[json.loads(p.read_text()) for p in sorted((base/"raw").glob("*.json"))]
     assert len(raw)==1088
     rows = [r["summary"] for r in raw]
@@ -89,7 +94,7 @@ def e2():
 
 
 def e3():
-    base=RESULTS/"E3_heldout_prices"
+    base=layout.stage("heldout")
     raw=[json.loads(p.read_text()) for p in sorted((base/"raw"/"graph").glob("*.json"))]
     assert len(raw)==960
     rows = [r for case in raw for r in case["summary"]]

@@ -2,6 +2,7 @@
 import torch
 import torch.nn.functional as F
 from torch.utils.checkpoint import checkpoint
+import paths  # Register the locally prepared upstream packages.
 from cdmea_cpu.models import RRGAT,scatter_sum
 
 class CheckpointRRGAT(RRGAT):

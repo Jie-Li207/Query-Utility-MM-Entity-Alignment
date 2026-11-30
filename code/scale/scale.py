@@ -1,4 +1,9 @@
 """Sealed hash-prefix scale replay. Dense gallery scores are transient retrieval batches only."""
+import pathlib as _pathlib
+import sys as _sys
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[1] / "lib"))
+import paths as _project_paths
+
 import os
 for key in ('OMP_NUM_THREADS','MKL_NUM_THREADS','OPENBLAS_NUM_THREADS'):os.environ[key]='2'
 import argparse, hashlib, json, sys, time
@@ -9,15 +14,15 @@ from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import min_weight_full_bipartite_matching
 from threadpoolctl import threadpool_limits
 import psutil
-src=Path(str(Path(__file__).resolve().parents[1]/'lib'))
-out=Path(__file__).resolve().parents[1];cwd=out.parents[2]
-r1=cwd.parent/'you-are-running-supplementary-experiments-for-2'
-cat=out.parent/'E11_strong_scorers/catalog/code'
-sys.path[:0]=[str(src),str(cat)]
+from paths import CODE, LIB, SOURCE, WORK, stage
+
+src=SOURCE
+out=stage("scale")
+sys.path[:0]=[str(LIB),str(CODE/"dp_local")]
 import catalog_audit as audit
 import query_scope as scope
 from confirmatory_data import DATASETS
-cache=Path(__file__).resolve().parents[1]/'work'/'round2'/'scale'
+cache=WORK/'scale'
 def h(x):return hashlib.sha256(x).hexdigest()
 def read(p):return json.loads(p.read_text(encoding='utf8'))
 def tofile(p,dat):
@@ -26,12 +31,12 @@ def tofile(p,dat):
 def setup(ds,seed):
     tag=ds.replace('/','_')
     m=read(src/'confirmatory_v27'/f'{tag}_identities.json')
-    seal=next(row['seal'] for row in read(out.parent/'E0_checks/raw/seals.json') if row['graph']==ds)
+    seal=next(row['seal'] for row in read(stage('preflight')/'raw/seals.json') if row['graph']==ds)
     assert seal==m['original_sealed_list_sha256']
     pairs=np.array(m['test']);left=pairs[:,0];right=np.array(m['gallery'])
     U,keys=scope.graph_queries(ds,left,np.array(m['dev'])[:,0])
     old=src/'revision_v53'/f'{tag}_block0_manifest.json'
-    keyref=read(old)['query_keys'] if old.exists() else read(r1/'outputs/results/E7_fr_scope/raw/block0_manifest.json')['queries']
+    keyref=read(old)['query_keys'] if old.exists() else read(stage('scope_fr')/'raw/block0_manifest.json')['queries']
     assert json.loads(json.dumps(keys))==keyref
     found=list((src/'frozen_v27').glob(f'*__{tag}_block{seed}_initial_node_embeddings.npy'))
     if found:
@@ -39,15 +44,15 @@ def setup(ds,seed):
         pre=str(found[0]).removesuffix('_node_embeddings.npy')
         embpaths=[Path(pre+suffix+'_node_embeddings.npy') for suffix in ('','_depth1','_depth2')]
     else:
-        embpaths=[(Path(__file__).resolve().parents[1]/'work'/'ladder_emb')/f'{tag}_n128_seed{seed}_d{d}.npy' for d in range(3)]
+        embpaths=[(WORK/'ladder'/'emb')/f'{tag}_n128_seed{seed}_d{d}.npy' for d in range(3)]
     fname=f'{tag}_seed{seed}_density.npy'
-    denpath=next(folder/fname for folder in (src/'revision_v53',r1/'work/e5_scope',r1/'work/graph/cache') if (folder/fname).exists())
+    denpath=next(folder/fname for folder in (src/'revision_v53',WORK/'e5_scope',WORK/'graph/cache') if (folder/fname).exists())
     den=np.load(denpath)
     first=8192 if tag.startswith('FB') else (0 if 'fr_en' in tag else 4096)
-    if 'fr_en' in tag:ref=r1/'outputs/results/E7_fr_scope/raw'/f'{tag}_seed{seed}_block0_csls10_k16.npz'
+    if 'fr_en' in tag:ref=stage('scope_fr')/'raw'/f'{tag}_seed{seed}_block0_csls10_k16.npz'
     else:
         f=f'{tag}_seed{seed}_block0_csls10_k16.npz'
-        ref=next(folder/f for folder in (src/'revision_v53',r1/'outputs/results/E5_seed_balance/raw/scope/new') if (folder/f).exists())
+        ref=next(folder/f for folder in (src/'revision_v53',stage('tables')/'raw/scope/new') if (folder/f).exists())
     assert len(left)==m['original_sealed_count'] and len(right)==len(den)
     cache.mkdir(parents=True,exist_ok=True)
     target=cache/f'{tag}_{seed}.npz'
@@ -128,6 +133,7 @@ def one(ds,seed,n,Craw,qraw,U,isolated):
 
 if __name__=='__main__':
     ap=argparse.ArgumentParser();ap.add_argument('--graph',choices=DATASETS);ap.add_argument('--seed',type=int);ap.add_argument('--sizes',choices=['small','large','all','prepare'],default='all');ap.add_argument('--guarded',action='store_true');args=ap.parse_args()
+    (out/'raw').mkdir(parents=True,exist_ok=True)
     threadpool_limits(2)
     if args.guarded:psutil.Process().cpu_affinity([0,2])
     for ds in ([args.graph] if args.graph else DATASETS):

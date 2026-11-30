@@ -1,106 +1,81 @@
-# Code for the experiments
+# Experiments for *How Candidate Sets, Scorer Quality, and Matching Scope Change Query Answers in Multimodal Entity Alignment*
 
-Code for
+Start in `code/`. If you have the archived density maps, the shortest route to a paper result is the fixed-evaluation command below. For another experiment, find its inputs and producer in the stage table. The repository-root README and requirements describe the earlier pipeline.
 
-> *How Candidate Sets, Scorer Quality, and Matching Scope Change Query Answers in
-> Multimodal Entity Alignment*
+## Replaying the density analysis
 
-This folder is **source only**: no datasets, frozen splits, checkpoints, embeddings,
-predictions or result tables are included. Source modules use descriptive filenames
-without revision suffixes. Imports require the search paths described below and the
-generated upstream packages. Some experiment stages still expect the archived result
-layout; this release is not a complete fresh-checkout reproduction pipeline. The repository's
-top-level files (`reproduce.py`, `settings.py`, ...) belong to the first-round
-pipeline and are described in the top-level README.
+```sh
+python analysis/fixed_eval_density.py <A-stage-directory> <output-directory>
+```
 
-**Status of reproducibility.** The experiments have *not* been re-run from a fresh
-checkout, and the released tree does not contain the frozen identity lists or trained
-models. Release checks cover syntax, internal module references, and independent small
-CPU checks: 600 maximum-weight matching cases and 360 scope-matching cases against
-exhaustive solutions, 7,440 price-certificate query subsets, component-closure invariance,
-and the TFP sparse/dense algebra check. These checks do not reproduce the paper's
-measurements or validate upstream model training. A full re-run needs the inputs below.
+Supply the directory containing `raw/` with the original input masks and per-seed Row and Assignment maps. The script holds the evaluation sources fixed while changing the sources competing for targets. It prints the seed-paired changes and a row-identity check. It writes `fixed_eval.csv`, `fixed_eval_rows.tex` and `row_identity_check.json`. The full-gallery population and a block of sources are distinct evaluation sets.
 
-## Layout
+## Inputs and paths
 
-| Folder | Content |
-| --- | --- |
-| `lib/` | Library modules imported by the stage scripts (split construction, frozen-feature export, decoders, query workloads, CDMEA/TFP scorers), the three `prepare_*.py` recipes that build the CPU/GPU ports of the upstream models, and `protocol_query_scope.json` |
-| `label_ladder/`, `strong/`, `tables/`, `scope_fr/`, `scope_cdmea/`, `scope_harm/` | Round-1 and round-2 stage scripts (label budgets, strong scorers, main tables, scope experiments) |
-| `dp_local/`, `scale/`, `row_answers/`, `catalog/` | Price certificate, whole-test-set units, row answers, product catalogs |
-| `round2/A`, `round2/closed` | Density sweep over nested source prefixes (`run_A.py`) and the closed-gallery control (`run_closed.py`) |
-| `round2/B`, `round2/anchors` | Float-versus-integer weight audit (`audit.py`) and the anchor checks that gate the round-2 runs |
-| `analysis/` | Post-processing used for the density section: `fixed_eval_density.py`, `make_density_table.py`, `fig_density.py`, `check_monotone.py` |
+`lib/paths.py` resolves stage inputs and outputs from the script location. Relative command-line inputs are relative to the launch directory. The module supplies paths to sibling helpers and locally built ports. Run each entry as a Python script in its own process. The programs import packages from the project's Python environment. Install the repository's `requirements.txt` and use a suitable PyTorch/CUDA build for GPU entries.
 
-## What you must supply
+| Setting | Default location | Contents |
+| --- | --- | --- |
+| `EA_SOURCE` | `local/source` under the repository | Original graph data, historical split/workload directories, reference exports and frozen states. Some development scripts also write generated manifests here. |
+| `EA_WORK` | `local/work` | Generated model ports, working checkpoints, ladder embeddings, name features and graph/catalog caches. |
+| `EA_ARTIFACTS` | `local/artifacts` | Experiment records and reports. Each stage has its own subdirectory. |
+| `EA_STAGE_<NAME>` | `EA_ARTIFACTS/<name>` | Override one named stage, using the uppercase spelling in the variable. Both writers and readers use that directory. Use this to reference older folders in place. |
+| `EA_UPSTREAM` | `local/upstream` | Local Git checkouts named `DESAlign` and `CDMEA`. |
+| `EA_PROTOCOLS` | `lib/protocols` under `code/` | Experimental protocol configurations. File hashes identify the exact supplied bytes. |
+| `EA_REFERENCES` | `EA_SOURCE/release_inputs.json` | Runtime reference file materialized from pinned public code. |
 
-* **Python 3.12**, `numpy 2.2.6`, `scipy 1.14.1`, `torch 2.6.0` (CUDA 12.4 build), `transformers 4.46.3`, `faiss-cpu`, `threadpoolctl`, `psutil`, `pandas`, `scikit-learn`, `matplotlib`. The first-round `requirements.txt` pins the full set.
-* **Upstream models**, checked out at the commits used and ported with the `prepare_*.py` recipes in `lib/`:
-  [DESAlign](https://github.com/wyy-code/DESAlign) at `d22eb74130c77d5c6bb29b1e47e5ee7286400155` and [CDMEA](https://github.com/sutaoyu/CDMEA) at `c9929cc143d32ea6b9af97069c6f1d43c206c08d`. Place them under `lib/thirdparty/` and run `python prepare_desalign_cpu.py`, `python prepare_desalign_gpu.py` and `python prepare_cdmea_cpu.py` from `lib/`; these generate the `desalign_cpu/`, `desalign_gpu/` and `cdmea_cpu/` packages the modules import. Upstream code keeps its own licence.
-* **Public data**: FBDB15K, FBYG15K and DBP15K as released with DESAlign (see `lib/desalign_baseline.py` for the expected folder), Abt–Buy and Amazon–Google from the Leipzig benchmark repository, and the Retail Visual RAG images.
-* **Protocol files** `protocol_entity_development.json`, `protocol_desalign_development.json`, `protocol_consensus_development.json`, `protocol_crosskg_development.json`, `protocol_cdmea.json`, `protocol_confirmatory.json`, `protocol_candidate_continuation.json`, and `protocol_cdmea_retrieval.json` next to the modules in `lib/`. These eight files are not included in this folder. The modules read and hash their exact bytes. The repository-root `settings.py` contains earlier configurations with related names, but does not install or verify the archived inputs under `code/lib/`. Obtain the original protocol bytes to reproduce recorded hashes. The included `protocol_query_scope.json` has been renamed without changing its contents.
-* **Frozen splits and workloads**: `lib/confirmatory_data.py` builds identity manifests and workloads from the public data, but first reads the original sealed-identity references in `lib/entity_v5/manifest.json` and `lib/desalign_v11/*_block0_manifest.json`. Those files are not included here. Obtain or reconstruct the reference manifests through the original pipeline and verify their provenance before running this stage. Keep the seal assertions enabled; deleting an assertion neither supplies the missing files nor establishes the original split. The supplementary PDF does not publish the full reference hash lists.
+Set overrides before starting Python. The default `local/` is a sibling of `code/`. Direct an archived replay and a fresh computation to separate output directories when their recorded source or run manifests differ.
 
-## Runtime directories and archived inputs
+### Preparing the model code and reference inputs
 
-Several scripts expect `work/round1` (first-round outputs), `work/round2`
-(models, embeddings and `results_round2`), `work/ladder_emb`, and `work/name_inputs`
-under `code/`. Historical artifact folders such as `confirmatory_v27`, `frozen_v27`
-and `revision_v53` retain their names to keep existing archived results readable;
-these are data directories, not source-module versions. Renaming the source files
-does not rename checkpoints, result manifests, or sealed data.
+Use clean DESAlign and CDMEA checkouts at the commits specified by their preparation scripts. The DESAlign GPU recipe uses the same pinned checkout as its CPU counterpart. From `code/`, run the recipes needed for your stage.
 
-Path migration is incomplete: some older stages use ancestor-relative result
-directories, and producer/consumer stages can expect different layouts. For example,
-`label_ladder/ladder_train.py` writes budget plans under `code/raw/`, whereas
-`strong/experiment_paths.py` reads the archived `E1_label_ladder/raw/` directory.
-Review the stage's paths and supply its archived inputs before a full run. Environment
-overrides include `CANDIDATE_ORIGINAL`, `CANDIDATE_ROUND1`, `CANDIDATE_R2_SCRATCH`,
-`CANDIDATE_NAME_INPUTS`, `CANDIDATE_WORK`, `R1_HOME`, `ORIGINAL_GRAPH_WORK`, and
-`PYNVML_PATH`; each applies only where that script reads it.
+```sh
+python lib/prepare_references.py
+python lib/prepare_desalign_cpu.py
+python lib/prepare_desalign_gpu.py
+python lib/prepare_cdmea_cpu.py
+```
 
-## Mapping to the paper
+The first command reads the pinned public source archive and creates the external reference file. For an offline run pass `--archive <original-github-source-zip>`. It restores the original archive pins, catalog seals and closed-gallery reference markers used by the plot. Use a fresh destination for this command. The model recipes verify the checkout revision and generate Python under `EA_WORK/ports`. They retain the upstream projects' licenses. Upstream projects are [DESAlign](https://github.com/wyy-code/DESAlign) and [CDMEA](https://github.com/sutaoyu/CDMEA).
 
-| Paper item | Scripts |
-| --- | --- |
-| Table I, closed versus full galleries | `tables/main_tables.py`, `tables/train_cdmea.py`, `tables/merge_tables.py` |
-| Section VI-A, density sweep, fixed evaluation set, closed-gallery control (Fig. 3; supplementary S18) | `round2/A/run_A.py` (maps for nested source prefixes), `round2/closed/run_closed.py`, then `analysis/fixed_eval_density.py`, `analysis/fig_density.py`, `analysis/make_density_table.py`, `analysis/check_monotone.py` |
-| Label-budget sweep (Section VI-B; supplementary S1) | `label_ladder/*.py` |
-| Strong scorers (supplementary S12) | `strong/*.py` |
-| Scope experiments, Table II (Section VI-E; supplementary S3) | `scope_fr/scope.py`, `scope_cdmea/scope.py`, `tables/table4.py` |
-| Are changed answers wrong (supplementary S14) | `scope_harm/scope_harm.py` |
-| Price certificate, Table III (Section VI-F; supplementary S5, S6) | `dp_local/graph_prices.py`, `dp_local/aggregate_prices.py`, `tables/table4.py` |
-| Float versus integer weights (supplementary S5) | `round2/B/audit.py` |
-| Whole test sets (supplementary S16) | `scale/scale.py`, `scale/aggregate.py`, `scale/run_guarded.py`, `scale/idle_guard.py` |
-| Row answers and Theorem 2 (supplementary S15) | `row_answers/measure.py`, `row_answers/maps.py`, `row_answers/report.py` |
-| Product catalogs, Table IV (Section VI-H) and price joins (S11) | `catalog/run_catalog.py`, `catalog/summarize_catalog.py`, `catalog/price_queries.py`, `dp_local/catalog_audit.py` |
-| Retail images (Section VI-G) | `lib/retail_scope.py` |
+### Reconstructing sealed identities
 
-## The density analysis, in one paragraph
+Place the released MMKB inputs under `EA_SOURCE/public_data/mmkb` and the original DESAlign datasets, including their image feature files, under `EA_SOURCE/public_data/desalign/selected/desalign_datasets`. With those inputs and the generated ports available, the following development-stage programs write the original reference lists locally.
 
-`round2/A/run_A.py` stores, for every graph, seed and prefix size `n`, the best match (`Row`)
-and the one-to-one assignment (`Assignment`) of the first `n` held-out sources against the
-full gallery, in `*_maps.npz`, together with the 48 predicate masks `U` in `*_inputs.npz`.
-Best match does not depend on other sources, so `Row[:e]` is identical at every `n`; the
-script `analysis/fixed_eval_density.py` verifies this on every stored pair, scores only the
-first `e` sources with `U[:, :e]`, and takes the assignment of the first `n >= e`. That
-separates the share of the gallery owned by the evaluated sources from the number of
-competing sources. Intervals are percentile bootstrap intervals over seeds (10,000
-resamples, RNG seed 0).
+```sh
+python lib/entity_externality.py
+python lib/desalign_crosskg.py --dataset FBYG15K/norm --block 0 --prepare-only
+python lib/desalign_crosskg.py --dataset DBP15K/zh_en --block 0 --prepare-only
+python lib/desalign_crosskg.py --dataset DBP15K/fr_en --block 0 --prepare-only
+python lib/confirmatory_data.py
+```
 
-## Known limitations of this release
+The first program writes `entity_v5/manifest.json`. The cross-graph program writes `desalign_v11/<dataset>_block0_manifest.json` with slashes in the dataset name replaced by underscores. The last program compares the recomputed ordered identity sequence to the corresponding manifest before writing identities and workloads under `confirmatory_v27`. For a historical replay, compare the generated seals with independently archived receipts. The public protocols retain experimental settings with internal workflow notes removed. Their file hashes differ from the original archived versions. For a historical replay, set `EA_PROTOCOLS` to the exact protocol files belonging to that run and keep the integrity checks enabled. Use separate output directories for newly generated records. The repository-root `settings.py` has its own serialization.
 
-* The protocol files and the sealed-identity reference list are not released (see above).
-* The experiment scripts are research code: they keep the names of the stages in which they
-  were run, and several import modules from sibling folders by name. Scripts such as
-  `catalog/run_catalog.py`, `label_ladder/ladder_eval.py`, and `label_ladder/ladder_queue.py`
-  need these sibling modules on the search path. Before running them set, from inside `code/`,
+## Stage order and paper correspondence
 
-  ```powershell
-  $env:PYTHONPATH = "lib;dp_local;label_ladder;strong"
-  ```
+Paths in the table refer to directories returned by `stage(name)` unless marked `SOURCE` or `WORK`. `<graph>`, `<seed>`, and `<budget>` are arguments from the registered schedule. The table groups independent experimental branches. A reader starting from a frozen artifact can enter at the stage that consumes it.
 
-  These paths expose the bundled helper modules; upstream packages and experiment
-  inputs must still be prepared separately.
-* The release passed syntax, reference and small CPU kernel checks; full model training
-  and the paper's experimental outputs have not been re-run from this checkout.
+| Stage and entry from `code/` | Inputs | Outputs and next consumer | Paper location |
+| --- | --- | --- | --- |
+| Frozen representations — `python lib/export_frozen.py` | Original checkpoints, development score references and prepared graph features under SOURCE | `SOURCE/frozen_v27` embeddings and export checks for evaluation and scope analysis. `lib/confirmatory_eval.py` consumes the frozen workloads. | Experimental design, §V |
+| Label budgets — `python label_ladder/ladder_queue.py`, then `python label_ladder/ladder_eval.py` and `python label_ladder/ladder_report.py` | Sealed identities, reproduction receipts, registered budgets, original and extension states | `label_ladder/raw/*_budget_plan.json` and eval records, `WORK/ladder/emb`, budget summaries. Strong and table stages read the same files. The optional queue extension uses `--five`. Set `EA_LADDER_DONE` to `WORK/ladder/five_finished` if running the evaluator with `--watch`. | §VI-B and label-budget supplement |
+| Strong scorers — `python label_ladder/name_inputs.py` for DBP name inputs, then `python strong/train.py <graph> <seed> <budget>`, `python strong/evaluate.py <graph> <seed>`, `python strong/summarize.py baseline strong merge` | Budget plans, image/name features, translated names, original GloVe archive and frozen workloads | `strong/raw`, summaries, intervals and table rows for scorer and harm analyses. | §VI-B/C and strong-scorer supplement |
+| Seed-balanced controls — `python tables/main_tables.py --replay`, `python tables/new_desalign.py controls`, `python tables/new_desalign.py des`, `python tables/train_cdmea.py --scratch <WORK>/seed_balance/cdmea`, `python tables/table4.py --new`, `python tables/merge_tables.py` | First-round score records, control/extension embeddings and candidate workloads. The CDMEA training entry requires its upstream data and training environment. | Records and aggregates under `tables/`, including the DES and CDMEA inputs used by map materialization. | Tables I and II, §VI-A/E |
+| Row answers — `python row_answers/maps.py frozen`, repeat with `controls` and `cdmea`, then `python row_answers/measure.py` and `python row_answers/report.py` | Frozen, control and CDMEA mappings, gold identities and query masks | `row_answers/raw/maps`, per-query counts, `summary.csv`, `intervals.csv` and `table.tex`. The final report writes the row-answer column. | Table I, row-answer supplement |
+| Candidate and scope runs — `lib/query_scope.py`, `scope_fr/scope.py`, `scope_cdmea/scope.py` and `scope_harm/scope_harm.py` | Graph scores, candidate lists, paired predicates, and CDMEA feature cache. Scope scripts expose per-mode commands via `--help`. | Per-block manifests, candidate maps, scope summaries and correctness breakdowns used by table, scale and price runs. | §VI-C/D/E, Table II |
+| Graph prices — `python dp_local/graph_prices.py --only E2`, `python dp_local/check_reference.py`, `python dp_local/graph_prices.py --only E3`, `python dp_local/aggregate_prices.py E2`, `python dp_local/aggregate_prices.py E3` | Frozen scores, candidate files and archived scope maps from SOURCE | Certificate cells in `dp_local/raw`, `original_map_comparison.csv`, summaries and held-out query records. The float audit consumes the historical reference comparisons. | §VI-F, Table III |
+| Whole-test-set units — `python scale/scale.py --sizes prepare`, `python scale/scale.py --sizes small`, `python scale/run_guarded.py`, `python scale/aggregate.py` | Graph preflight seals, frozen embeddings, graph caches and predicate definitions | `scale/raw` has graph/seed inputs for the density experiment and per-unit observations for scale aggregation. Guarded timing also requires the NVML environment expected by `scale/idle_guard.py`. | §VI-F, whole-test-set supplement |
+| Anchors and density — `python round2/anchors/run_anchors.py`, `python round2/anchors/verify.py`, `python round2/A/run_A.py`, then `python round2/closed/run_closed.py` | Frozen baselines, row-answer table, graph preflight receipts and scale inputs. Verify the anchor status before starting A. The closed control reads A's full-gallery results. | The initial and continuation anchor receipts live under `anchors`. A writes maps, `A_fullscale.csv`, paired estimates and intervals. The closed control writes its separate paired comparison. | §VI-A, density figure and fixed-evaluation supplement |
+| Density reporting — `analysis/fixed_eval_density.py <A-dir> <out-dir>`, `analysis/fig_density.py <fixed_eval.csv> <out.pdf>`, `analysis/make_density_table.py <A-dir> <out.tex>`, `analysis/check_monotone.py <A-dir>` | A maps for fixed evaluation, A metrics for the prefix table, public reference markers materialized above for the figure | Fixed-evaluation CSV and TeX rows, figure PDF, variable-evaluation table and direction counts. Pass only the A results directory to the table and monotonicity scripts. | §VI-A, density figure and supplement |
+| Quantization — `python round2/B/audit.py` | Archived scopes, independent frozen source reference, graph-price and FR extension cells | Separate historical and FR-extension quantization CSVs, sensitivity cells and difference examples in `B/`. | §VI-F and quantization supplement |
+| Product catalogs — `python dp_local/catalog_audit.py`, `python catalog/prepare_catalog.py`, `python catalog/run_catalog.py`, `python catalog/summarize_catalog.py`. Price joins use `python catalog/price_queries.py`. | Original catalog ZIPs under `WORK/catalog/data`, archived preflight and preregistration. The preparation stage combines the ZIPs and verified reference blocks to build `WORK/catalog/cache`. | `catalog_reference` holds block maps, `catalog` holds crossed-scorer summaries, and `price_queries` holds the SQL price-group and summary CSVs. | Table IV, §VI-H and catalog supplement |
+| Retail images — `python lib/retail_scope.py` | Original retail metadata, images, features and fixed split. The top-level fetch and encode scripts describe the earlier data preparation. | Retail candidates, mappings, predicate masks and scope records under `SOURCE/revision_v53`. | §VI-G and retail supplement |
+
+## Additional inputs for archived runs
+
+* The ladder expects `reproduction/raw/seals.json` with a dataset field. Scale and A read `preflight/raw/seals.json` with a graph field. The catalog stage also checks `preflight/summary.csv` and `EA_ARTIFACTS/PREREGISTRATION.md`. Preserve the provenance and schema of each receipt.
+* The anchor stage reads `anchors/PREREG.md`. The continuation verifier reads initial score receipts from `anchors/initial`, overridable with `EA_PRIOR_ANCHORS`. Frozen checkpoints, exported states, first-round metrics and signed-off inputs must come from their respective producers or archives.
+* For B, set `EA_FROZEN_SCOPE_IMPL` and `EA_FROZEN_SCOPE_REFERENCE` to the archived Python implementation and its independently saved byte-identical reference. Defaults are `SOURCE/query_scope.py` and `dp_local/source_reference/query_scope.py`. Also make the frozen implementation's historical dependencies available in its run environment. The origin and byte checks run before decoding.
+* The service timing and Map column require the measurement environments and timing archives described in the paper. Running the accuracy and density scripts produces their scientific metrics. Service timings and model training require their respective experiment environments.

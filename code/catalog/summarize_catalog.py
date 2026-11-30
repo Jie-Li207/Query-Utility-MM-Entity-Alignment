@@ -1,4 +1,9 @@
 """Conditional catalog bootstrap and E11/E12 exports from frozen per-predicate outcomes."""
+import pathlib as _pathlib
+import sys as _sys
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[1] / "lib"))
+
+import paths as layout
 import os
 for n in ('OPENBLAS_NUM_THREADS','MKL_NUM_THREADS','OMP_NUM_THREADS'): os.environ[n]='1'
 import csv
@@ -10,7 +15,7 @@ import numpy as np
 from scipy.stats import spearmanr
 from threadpoolctl import threadpool_limits
 
-HERE=Path(__file__).resolve().parents[1];HARM=HERE.parents[1]/'E12_scope_harm/catalog'
+HERE=layout.stage('catalog');HARM=layout.stage('scope_harm')/'catalog'
 SAMPLES=10000
 
 def read(p):

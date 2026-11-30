@@ -1,5 +1,10 @@
 """Exact FB-DB closed-gallery control, paired to pre-existing full-gallery cells."""
 from __future__ import annotations
+import pathlib as _pathlib
+import sys as _sys
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[2] / "lib"))
+import paths as _project_paths
+
 import os
 for key in ("OMP_NUM_THREADS","MKL_NUM_THREADS","OPENBLAS_NUM_THREADS","NUMEXPR_NUM_THREADS","BLIS_NUM_THREADS"):
     os.environ[key]="2"
@@ -13,8 +18,11 @@ import time
 import traceback
 from pathlib import Path
 
-HERE=Path(__file__).resolve().parent
-A_PATH=HERE.parent/"A/run_A.py"
+from paths import CODE, input_stage, stage
+
+HERE=stage("closed")
+HERE.mkdir(parents=True,exist_ok=True)
+A_PATH=CODE/"round2/A/run_A.py"
 spec=importlib.util.spec_from_file_location("closed_reference_A",A_PATH)
 A=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(A)
@@ -49,7 +57,7 @@ def preflight(args):
     require(U.dtype==np.bool_ and U.shape==(len(keys["keys"]),N),"predicate.masks","original binary masks and 11050 source columns",[U.shape,str(U.dtype)])
     require(U.sum(axis=1).tolist()==keys["support_full"],"predicate.support",keys["support_full"],U.sum(axis=1).tolist())
     identity_path=args.source/"confirmatory_v27"/(TAG+"_identities.json")
-    e14_path=args.round2/"E14_scale/raw"/(TAG+"_seed0_inputs.json")
+    e14_path=input_stage(args.round2, "scale")/"raw"/(TAG+"_seed0_inputs.json")
     identities=A.read(identity_path);held=np.array(identities["test"],dtype=np.int64);e14=A.read(e14_path)
     require(keys["identity_sha256"]==A.file_hash(identity_path) and keys["e14_reference_sha256"]==A.file_hash(e14_path),
             "provenance.immutable","matching original identity and E14 hashes","mismatch")
@@ -217,7 +225,7 @@ def run(args):
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--full-reference",type=Path,default=HERE.parent/"A")
+    p.add_argument("--full-reference",type=Path,default=stage("A"))
     p.add_argument("--source",type=Path,default=Path(A.DEFAULT_SOURCE))
     p.add_argument("--round2",type=Path,default=Path(A.DEFAULT_R2))
     p.add_argument("--extension",type=Path,default=Path(A.DEFAULT_EXTENSION))

@@ -3,7 +3,8 @@ import os
 os.environ['OMP_NUM_THREADS']='2';os.environ['MKL_NUM_THREADS']='2'
 import sys,json,time,pickle,hashlib,random,importlib.util,gc,argparse
 from pathlib import Path
-R=Path(__file__).resolve().parent;sys.path[:0]=[str(R/'desalign_cpu'),str(R/'deps')]
+from paths import SOURCE, WORK, UPSTREAM, protocol as protocol_path
+R=SOURCE;sys.path.insert(0,str(WORK/'ports'/'desalign_cpu'))
 import numpy as np,torch
 torch.set_num_threads(2)
 from threadpoolctl import threadpool_limits
@@ -13,14 +14,14 @@ from src.data import load_attr,load_relation
 from src.utils import get_adjr,set_optim
 import entity_externality as v5
 BASE=R/'public_data/desalign/selected/desalign_datasets'
-OUT=R/'desalign_v9';OUT.mkdir(exist_ok=True)
+OUT=R/'desalign_v9';OUT.mkdir(parents=True,exist_ok=True)
 class NumpyOnly(pickle.Unpickler):
  def find_class(self,module,name):
   allowed={('numpy.core.multiarray','_reconstruct'),('numpy._core.multiarray','_reconstruct'),('numpy','ndarray'),('numpy','dtype'),('numpy.core.multiarray','scalar'),('numpy._core.multiarray','scalar'),('_codecs','encode')}
   if (module,name) not in allowed:raise pickle.UnpicklingError(f'Disallowed global: {module}.{name}')
   return super().find_class(module,name)
 def configs():
- spec=importlib.util.spec_from_file_location('upstream_cfg',R/'thirdparty/DESAlign/config.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);cfg=m.cfg();old=sys.argv;sys.argv=[old[0]];cfg.get_args();sys.argv=old;a=cfg.cfg
+ spec=importlib.util.spec_from_file_location('upstream_cfg',UPSTREAM/'DESAlign'/'config.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);cfg=m.cfg();old=sys.argv;sys.argv=[old[0]];cfg.get_args();sys.argv=old;a=cfg.cfg
  for k,v in dict(data_choice='FBDB15K',hidden_units='300,300,300',attr_dim=300,img_dim=300,name_dim=300,char_dim=300,hidden_size=300,intermediate_size=400,num_attention_heads=1,num_hidden_layers=1,use_intermediate=0,w_name=False,w_char=False,inner_view_num=4,lr=.004,epoch=50,batch_size=128,stage=0,adapt='vae',awloss=1,scheduler='cos',warmup_ratio=.15,device='cpu').items():setattr(a,k,v)
  return a
 def prepare(block):
@@ -60,7 +61,7 @@ def prepare(block):
   if rk in pred:pred[rk].add(a)
  U=np.array([[a.encode('latin1') in pred[q] for a in m['sources']] for q in m['queries']]);G=v5.answers(gold,U)
  kgs=dict(ent_num=n,rel_num=int(triples[:,1].max()+1),images_list=initial,rel_features=rel,att_features=att,name_features=None,char_features=None,input_idx=torch.arange(n),ent_wo_img=missing,ent_w_img=np.flatnonzero(observed),adj=adj,train_ill=train)
- meta=dict(block=block,seed=seed,entities=n,triples=len(triples),dim=dim,train_pairs=len(train),development_pairs=len(left),hidden_dev=int((~observed[left]).sum()),feature_audit=audits,protocol_sha256=v5.digest((R/'protocol_desalign_development.json').read_bytes()))
+ meta=dict(block=block,seed=seed,entities=n,triples=len(triples),dim=dim,train_pairs=len(train),development_pairs=len(left),hidden_dev=int((~observed[left]).sum()),feature_audit=audits,protocol_sha256=v5.digest(protocol_path('protocol_desalign_development.json').read_bytes()))
  return kgs,full,present,left,right,gold,U,G,meta
 def evaluate(model,full,present,left,right,gold,U,G,epoch):
  model.eval();rows=[];original=model.img_features

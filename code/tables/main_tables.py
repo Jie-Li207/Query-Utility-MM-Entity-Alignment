@@ -1,4 +1,9 @@
 """Replay persisted mappings for Tables 1 and 2 and combine seed-balanced runs."""
+import pathlib as _pathlib
+import sys as _sys
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[1] / "lib"))
+import paths as _project_paths
+
 import argparse
 import csv
 import hashlib
@@ -9,10 +14,13 @@ from pathlib import Path
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 
-OUT = Path(__file__).resolve().parents[1]
-ORIG = Path(str(Path(__file__).resolve().parents[1]/'lib'))
+from paths import SOURCE, stage
+
+OUT = stage("tables")
+ORIG = SOURCE
 OLD = ORIG / "confirmatory_v27"
 RAW = OUT / "raw/main"
+RAW.mkdir(parents=True,exist_ok=True)
 GRAPHS = ["FBDB15K_norm","FBYG15K_norm","DBP15K_zh_en","DBP15K_fr_en"]
 ABBR = dict(zip(GRAPHS,["FB--DB","FB--YG","ZH--EN","FR--EN"]))
 CDNAME = {50:"CDMEA 50",200:"CDMEA 200"}

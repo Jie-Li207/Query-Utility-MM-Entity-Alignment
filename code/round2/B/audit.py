@@ -1,5 +1,10 @@
-"""Review B quantization audit. Run separately after anchor/A authorization. All inputs read only."""
+"""Quantization audit using validated score anchors and density inputs. All inputs are read only."""
 from __future__ import annotations
+import pathlib as _pathlib
+import sys as _sys
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[2] / "lib"))
+import paths as _project_paths
+
 import argparse
 import csv
 import hashlib
@@ -19,9 +24,11 @@ for key in ("OMP_NUM_THREADS","MKL_NUM_THREADS","OPENBLAS_NUM_THREADS"):
 import numpy as np
 from threadpoolctl import threadpool_limits
 
-HERE=Path(__file__).resolve().parent
-OLD=HERE.parents[1]/"lib"
-ROUND1=HERE.parents[1]/"work"/"round1"/"outputs"/"results"
+from paths import ARTIFACTS, CODE, SOURCE, input_stage, load_frozen_scope, protocol, stage
+
+HERE=stage("B")
+OLD=SOURCE
+ROUND1=ARTIFACTS
 TAGS={"FBDB15K_norm":(3,3),"FBYG15K_norm":(2,1),"DBP15K_zh_en":(3,1),"DBP15K_fr_en":(2,1)}
 EPS=(4,5,6,7)
 CURRENT={}
@@ -95,7 +102,7 @@ def inventory(r1):
     hist={c.name for c in cases if not c.fr}
     grouped=Counter(c.graph for c in cases)
     check(dict(grouped)==dict(zip(TAGS,(480,256,352,256))),"condition counts",[480,256,352,256],dict(grouped))
-    e2=r1/"E2_graph_dp_local"
+    e2=input_stage(r1,"dp_local")
     names={p.stem for p in (e2/"raw").glob("*.json")}
     check(hist==names,"E2 names",sorted(hist-names)[:20],sorted(names-hist)[:20])
     rows=csvrows(e2/"original_map_comparison.csv")
@@ -105,7 +112,7 @@ def inventory(r1):
     ids={(r["graph"],int(r["seed"]),int(r["block"]),r["generator"],int(r["k"]),r["decoder"]) for r in srows}
     expected={(c.graph,c.seed,c.block,c.gen,c.k,c.decoder) for c in cases if not c.fr}
     check(ids==expected and len(srows)==1088,"E2 summary identities","exact graph_prices identities",list(ids^expected)[:20])
-    e7=r1/"E7_fr_scope/raw"
+    e7=input_stage(r1,"scope_fr")/"raw"
     for c in cases:
         if c.fr:
             for ext in (".json",".npz"):
@@ -129,7 +136,7 @@ class FrozenScores:
         if self.block!=c.block:
             identity=read(self.old/"confirmatory_v27"/(c.graph+"_identities.json"))
             if c.fr:
-                manifest=self.r1/"E7_fr_scope/raw"/f"block{c.block}_manifest.json"
+                manifest=input_stage(self.r1,"scope_fr")/"raw"/f"block{c.block}_manifest.json"
             else:
                 manifest=self.old/"revision_v53"/f"{c.graph}_block{c.block}_manifest.json"
             man=read(manifest)
@@ -200,11 +207,11 @@ class Audit:
     def __init__(self,args,scope,gp,refs):
         self.args,self.scope,self.gp,self.refs=args,scope,gp,refs
         self.scores=FrozenScores(args.original,args.round1)
-        self.protocol=sha(args.original/"protocol_query_scope.json")
+        self.protocol=sha(protocol("protocol_query_scope.json"))
         self.code_hash=sha(Path(__file__))
         self.historical=[];self.fr=[];self.sensitivity=[]
     def load(self,c):
-        archive=(self.args.round1/"E7_fr_scope/raw" if c.fr else self.args.original/"revision_v53")/(c.stem+".npz")
+        archive=(input_stage(self.args.round1,"scope_fr")/"raw" if c.fr else self.args.original/"revision_v53")/(c.stem+".npz")
         info=read(archive.with_suffix(".json")); archive_sha=sha(archive)
         expected={"cosine":"cosine","csls10":"csls10","hnsw":"hnsw"}.get(c.gen)
         if expected is None:expected=c.gen.replace("-","")+("" if c.fr else "_CDI")
@@ -228,7 +235,7 @@ class Audit:
                 float_ref_sha256=archive_sha,scope_json_sha256=sha(archive.with_suffix(".json")),score_sha256=score.score_sha,
                 manifest_sha256=score.manifest_sha,quant_ref_json=None,quant_ref_sha256=None)
         if not c.fr:
-            p=self.args.round1/"E2_graph_dp_local/raw"/(c.name+".json")
+            p=input_stage(self.args.round1,"dp_local")/"raw"/(c.name+".json")
             hist=read(p);meta=hist["summary"]
             check((meta["graph"],meta["seed"],meta["block"],meta["k"],meta["generator"],meta["decoder"],meta["n"])==
                   (c.graph,c.seed,c.block,c.k,c.gen,c.decoder,n),"E2 condition",c.identity(),str(meta)[:300])
@@ -324,8 +331,8 @@ class Audit:
                         max_abs_f1_diff_pp=max(abs(r["f1_diff"]) for r in rows),source_row_instances=sum(r["n_sources"] for r in rows))
         save(out/"B_audit.json",dict(status="passed",historical=totals(self.historical),FR_E7_extension=totals(self.fr),sensitivity_cells=96,
                     unique_sensitivity_examples_written=len(examples),source_program_sha256=self.code_hash,
-                    historical_audit_sha256=sha(self.args.round1/"E2_graph_dp_local/original_map_comparison.csv"),
-                    historical_summary_sha256=sha(self.args.round1/"E2_graph_dp_local/summary.csv")))
+                    historical_audit_sha256=sha(input_stage(self.args.round1,"dp_local")/"original_map_comparison.csv"),
+                    historical_summary_sha256=sha(input_stage(self.args.round1,"dp_local")/"summary.csv")))
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -337,13 +344,13 @@ def main():
     args.out.mkdir(parents=True,exist_ok=True)
     tick=time.monotonic()
     try:
-        e2=args.round1/"E2_graph_dp_local"
-        sys.path.insert(0,str(e2/"code"))
-        sys.path.insert(0,str(args.original))
-        import query_scope as scope
+        e2=input_stage(args.round1,"dp_local")
+        code=CODE/"dp_local"
+        sys.path.insert(0,str(code))
+        scope,reference=load_frozen_scope(args.original,e2)
         import graph_prices as gp
-        check(Path(gp.__file__).resolve()==(e2/"code/graph_prices.py").resolve(),"graph_prices entry point",e2/"code/graph_prices.py",gp.__file__)
-        check(sha(Path(scope.__file__))==sha(e2/"code/original/query_scope.py"),"scope source","archived original","SHA differs")
+        check(Path(gp.__file__).resolve()==(code/"graph_prices.py").resolve(),"graph_prices entry point",code/"graph_prices.py",gp.__file__)
+        check(sha(Path(scope.__file__))==sha(reference),"scope source","archived original","SHA differs")
         cases,refs=inventory(args.round1)
         audit=Audit(args,scope,gp,refs)
         with threadpool_limits(limits=2):
@@ -351,7 +358,7 @@ def main():
                 CURRENT.clear();CURRENT.update(c.identity(),stem=c.stem)
                 audit.condition(c)
                 if (i+1)%32==0:print(f"{i+1}/{len(cases)} verified, {time.monotonic()-tick:.1f} s",flush=True)
-        CURRENT.clear();CURRENT["stage"]="publication"
+        CURRENT.clear();CURRENT["stage"]="write_results"
         audit.finish()
         print("B audit complete",round(time.monotonic()-tick,2),"s",flush=True)
     except (Exception,MemoryError) as exc:

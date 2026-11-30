@@ -1,0 +1,33 @@
+{
+  "frozen_before_test_scoring": "2026-10-26",
+  "study": "From multimodal alignment scores to relational keys and query answers: an experimental analysis",
+  "history": "v6-v8 acquisition gates, v10 consensus gate and v15 cross-filter gate failed. They remain failures. This protocol confirms a newly investigated measurement question; it does not turn a failed proposed algorithm into a successful one.",
+  "data_boundary": "Original128 seed pairs and1536 development pairs remain unchanged for each public corpus. Test is the original eligible sorted pair list after1664. Verify original sealed identity hashes before exporting any quality scores. Use first2048 test identities as four disjoint512-source blocks on each of FBDB15K, FBYG15K, DBP15K zh_en and fr_en. FR has only2392 eligible sealed pairs, so no larger common test sample is claimed.",
+  "candidate_regimes": {
+    "closed_overlap": "Each512-source block has its512 known overlapping target candidates, independently permuted with fixed seed27100+block, shared by all models. This is a constructed benchmark regime, not an operational overlap discovery method.",
+    "expanded_gallery": "The same512 sources are matched against ALL target-KG entities except the128 training and1536 development target entities. True target labels do not choose the remaining candidates. Only injection is required; many target entities remain unmatched. Square doubly-stochastic OT is inapplicable without a new partial-matching formulation and is not silently reused."
+  },
+  "models": {
+    "primary_desalign": "FBDB GPU v21 seeds0/1/2; zh_en CPU v11 seeds0/1/2; fr_en CPU v11 seed0 and GPU v21 seed1; FBYG CPU v11 seed0 and GPU v21 seed1. Fixed50-epoch snapshots. CPU FBDB v9 repeats are development controls, not additional independent test seeds.",
+    "recent_cdmea": "FBDB CPU v14 seed0 and GPU v23 seeds1/2; zh_en/fr_en/FBYG GPU v23 seed0. Fixed50 and200 checkpoints reported separately,50 is equal-update-budget comparison and200 is a convergence sensitivity. Never compare published headline results across different protocols.",
+    "tfp": "Released1-step TFP with rel_dim512 and mini_dim16, fixed projection seed24001+modelseed, applied to frozen DESAlign embeddings; an explicit reimplementation validated against upstream graph construction and direct dense algebra, not a binary TensorFlow reproduction.",
+    "simple": "Frozen visual cosine (zero correspondence labels),128-anchor propagation, equal-weight combination, direct target-side predicate ridge and propagation where applicable. No new hyperparameter selection."
+  },
+  "modal_controls": "Initial50% source-visual availability; reveal all originally available source images to the same trained model; independently trained no-image condition, paired within device/seed where available. Cached VGG16/ResNet features are those used in the public recent-EA setups; no claim about modern CLIP or unseen pretraining identities.",
+  "queries": {
+    "coarse": "Up to8 distinct source relation-existence predicates with5%-50% support, support-descending then relation-ID tie order, using source facts only.",
+    "value": "Up to64 distinct (relation,object) selections with at least3 and at most50% source members, same deterministic support/key rule; report every selected query, no quality filtering.",
+    "cross_filter": "Pair eight source predicates with eight observed target-side relation-existence predicates using fixed(i,i) and(i,i+3 mod8), retain zero-answer queries. All query selections are data-defined, never label-outcome-defined."
+  },
+  "decoders": "Raw row argmax; dense maximum-weight assignment/injection; source-proposing stable matching; adaptive sparse assignment with k16/32/64/... until feasible. In square regime additionally tau0.02 OT15 row/entry-assignment and OT500 with established marginal repair row/entry-assignment. Query-consensus tau0.05 is a separate failed-method diagnostic, never labeled the new contribution or chosen per query.",
+  "main_metrics": "Target-key violation and source-normalized distinct-target coverage; SQL DISTINCT-query micro F1, precision, recall and macro F1; identity accuracy; exact coverage-deficit/false-positive loss decomposition. Normalize empty-gold cases explicitly and report their counts. Record per-block/per-model values, not only aggregate maxima.",
+  "primary_questions": [
+    "Do key violations persist after numerical marginal repair and without ties?",
+    "Can identity accuracy prefer a decoder that produces less accurate SQL answers? Quantify conditions and counterexamples, not a universal claim.",
+    "How do visual availability, query granularity and candidate expansion change the magnitude/sign of these effects?",
+    "What computation and candidate-edge budget is needed to obtain a valid key, and how does that compare with preprocessing/score/OT/query costs?"
+  ],
+  "statistics": "Show all model seeds and four data blocks separately. Paired crossed bootstrap resamples model seeds and data blocks with fixed RNG27001,10000 replicates; intervals describe this benchmark conditional on fixed graph pairs, do not establish independent-population generalization. With one model seed, label intervals block-conditional. KGs share Freebase/English entities across corpora, so do not pool them as independent datasets.",
+  "systems": "Closed-scale prefixes512/1024/2048/4096/8192 where the original sealed pool contains that many distinct pairs. Expanded-gallery scale uses actual target entities, never duplicated synthetic vectors. Measure score construction, normalization, decoding, peak process memory and SQL separately; report preprocessing and representation costs. Final timing uses serial repeated runs, fixed thread counts/hardware, warmup plus7 measurements and dispersion. Do not infer end-to-end speedup from a fast last stage.",
+  "invariants": "Check disjoint identity endpoints, exact-feature duplicate exclusions, sealed hashes, target permutation, SQL equivalence, assignment injectivity, sparse objective/feasibility and log-OT/raw-score objective equivalence. Keep all failures. No test-based model, temperature, feature or query selection; any future hypothesis requires a separately untouched evaluation set and is not silently part of this protocol."
+}

@@ -3,6 +3,11 @@
 Place the two ZIPs in --data or allow the program to download them. All files in
 --out are derived from the two verified source archives. No checkpoints required.
 """
+import pathlib as _pathlib
+import sys as _sys
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[1] / "lib"))
+
+import paths as layout
 import argparse
 import collections
 import csv
@@ -27,8 +32,8 @@ from sklearn.preprocessing import normalize
 from threadpoolctl import threadpool_limits
 
 ARCHIVES = {
-    'Abt-Buy': ('Abt.csv', 'Buy.csv', 'b9ff2937d97371b7a00b0a97033213bfbdee24e8f1a0718a41ea8364472a8ff8'),
-    'Amazon-GoogleProducts': ('Amazon.csv', 'GoogleProducts.csv', 'fcd72e223d51ce5b0d6b1d68034a438ba95cf2940431e209a57910b067cc4811')
+    'Abt-Buy': ('Abt.csv', 'Buy.csv', layout.reference('abt_archive')),
+    'Amazon-GoogleProducts': ('Amazon.csv', 'GoogleProducts.csv', layout.reference('amazon_archive'))
 }
 BINS = [0, .01, .025, .05, .1, .25, .5, 1.]
 SCALE = 10**6
@@ -298,8 +303,8 @@ def experiment(name, data, out):
 
 if __name__ == '__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--data', type=Path, default=Path('.'))
-    parser.add_argument('--out', type=Path, default=Path('.'))
+    parser.add_argument('--data', type=Path, default=layout.WORK/'catalog/data')
+    parser.add_argument('--out', type=Path, default=layout.stage('catalog_reference'))
     args=parser.parse_args()
     args.data.mkdir(parents=True,exist_ok=True)
     args.out.mkdir(parents=True,exist_ok=True)

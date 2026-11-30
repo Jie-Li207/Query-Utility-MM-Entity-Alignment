@@ -3,11 +3,12 @@ import os
 os.environ['OMP_NUM_THREADS']='2';os.environ['MKL_NUM_THREADS']='2'
 import json,hashlib,collections,time,random,argparse,gc
 from pathlib import Path
+from paths import SOURCE, protocol as protocol_path
 import numpy as np,torch
 import desalign_baseline as b
 from desalign_modality_control import NoImageDESAlign
 import query_consensus as consensus
-R=Path(__file__).resolve().parent;O=R/'desalign_v11';O.mkdir(exist_ok=True)
+R=SOURCE;O=R/'desalign_v11';O.mkdir(parents=True,exist_ok=True)
 
 def sha(x):return hashlib.sha256(x).hexdigest()
 def prepare(dataset,block):
@@ -35,7 +36,7 @@ def prepare(dataset,block):
  assert len(workload)==8;U=np.array(workload);G=consensus.answers(gold,U)
  ent={**maps[0],**maps[1]};rel=b.load_relation(n,triples,1000);att=b.load_attr([str(folder/'training_attrs_1'),str(folder/'training_attrs_2')],n,{k.decode('utf8'):v for k,v in ent.items()},1000);adj=b.get_adjr(n,triples,norm=True).coalesce()
  kgs=dict(ent_num=n,rel_num=int(triples[:,1].max()+1),images_list=initial,rel_features=rel,att_features=att,name_features=None,char_features=None,input_idx=torch.arange(n),ent_wo_img=missing,ent_w_img=np.flatnonzero(observed),adj=adj,train_ill=train)
- meta=dict(dataset=dataset,block=block,seed=seed,n=n,image_dim=dim,images=int(present.sum()),gold_pairs=len(raw),eligible_pairs=len(pairs),excluded_pairs=len(raw)-len(pairs),duplicate_feature_groups=sum(c>1 for c in counts.values()),train_pairs=train.tolist(),development_sources=left.tolist(),development_targets=right.tolist(),gold=gold.tolist(),query_ids=queryids,hidden_dev=int((~observed[left]).sum()),sealed_pair_hashes=[sha(idnames[a]+b' '+idnames[c]) for a,c in pairs[1664:]],protocol_sha256=sha((R/'protocol_crosskg_development.json').read_bytes()))
+ meta=dict(dataset=dataset,block=block,seed=seed,n=n,image_dim=dim,images=int(present.sum()),gold_pairs=len(raw),eligible_pairs=len(pairs),excluded_pairs=len(raw)-len(pairs),duplicate_feature_groups=sum(c>1 for c in counts.values()),train_pairs=train.tolist(),development_sources=left.tolist(),development_targets=right.tolist(),gold=gold.tolist(),query_ids=queryids,hidden_dev=int((~observed[left]).sum()),sealed_pair_hashes=[sha(idnames[a]+b' '+idnames[c]) for a,c in pairs[1664:]],protocol_sha256=sha(protocol_path('protocol_crosskg_development.json').read_bytes()))
  return kgs,full,present,left,right,gold,U,G,meta
 
 def evaluate(model,full,present,left,right,gold,U,G,stem,no_image):

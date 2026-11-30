@@ -2,6 +2,7 @@ import os
 os.environ['OMP_NUM_THREADS']='2';os.environ['MKL_NUM_THREADS']='2'
 import json,time,random,argparse,gc
 from pathlib import Path
+from paths import SOURCE
 from types import SimpleNamespace
 import numpy as np,torch
 import desalign_baseline as data
@@ -12,7 +13,7 @@ from cdmea_chunked import ChunkedRRGAT
 from cdmea_baseline import graph_arrays
 from desalign_gpu_training import wait_idle
 import query_consensus as c
-R=Path(__file__).resolve().parent;O=R/'cdmea_v23_gpu';O.mkdir(exist_ok=True)
+R=SOURCE;O=R/'cdmea_v23_gpu';O.mkdir(parents=True,exist_ok=True)
 def evaluate(model,full,present,left,right,gold,U,G,epoch,stem):
  model.eval();original=model.img_features;rows=[]
  with torch.no_grad():

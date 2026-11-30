@@ -17,6 +17,9 @@ Bands: percentile bootstrap over seeds (10,000 resamples, RNG seed 0).
 """
 import csv
 import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from paths import reference
 
 import matplotlib
 matplotlib.use("Agg")
@@ -27,7 +30,7 @@ ORDER = ["FB--DB", "FB--YG", "ZH--EN", "FR--EN"]
 PAL = ["#2a78d6", "#eb6834", "#1baf7a", "#8e5bd6"]
 MARK = ["o", "s", "^", "D"]
 # closed-gallery gains of Table I (identifier F1, row F1), points
-CLOSED = {"FB--DB": (29.9, 10.7), "FB--YG": (32.1, 8.4), "ZH--EN": (14.0, 17.2), "FR--EN": (21.2, 20.1)}
+CLOSED = reference("closed_gallery_plot")
 
 
 def main():

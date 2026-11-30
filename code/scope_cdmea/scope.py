@@ -1,4 +1,9 @@
 """Run original Table 4 decoders on FR or on CDMEA's released full-block CDI score."""
+import pathlib as _pathlib
+import sys as _sys
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[1] / "lib"))
+
+import paths as layout
 import argparse
 import csv
 import gc
@@ -8,8 +13,7 @@ import sys
 import time
 from pathlib import Path
 
-R=Path(os.environ.get('ORIGINAL_GRAPH_WORK',str(Path(__file__).resolve().parents[1]/'lib')))
-sys.path.insert(0,str(R))
+R=layout.SOURCE
 import query_scope as scope
 import numpy as np
 import faiss
@@ -20,11 +24,12 @@ from cdmea_retrieval import density3, jobs as cd_jobs
 
 parser=argparse.ArgumentParser()
 parser.add_argument('mode',choices=['fr_des','fr_cd','same','summarize'])
-parser.add_argument('--cache',type=Path,required=True)
+parser.add_argument('--cache',type=Path,default=layout.WORK/'graph/cache')
 parser.add_argument('--extra-state',help='JSON record with dataset, seed, epoch, features (normalized joint/image NPZ), candidate_template (NPZ path with {block} and {k}), verification (export record).')
 args=parser.parse_args()
-O=Path(__file__).resolve().parents[1]
+O=layout.stage('scope_cdmea')
 raw=O/'raw'
+raw.mkdir(parents=True, exist_ok=True)
 scope.O=raw
 cache=args.cache
 cache.mkdir(parents=True,exist_ok=True)

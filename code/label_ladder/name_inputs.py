@@ -1,4 +1,9 @@
 """Prepare the upstream DBP name inputs; use the DESAlign feature builder without modifications."""
+import pathlib as _pathlib
+import sys as _sys
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[1] / "lib"))
+import paths as _project_paths
+
 from pathlib import Path
 import json,hashlib,zipfile,logging,shutil,sys,gc,os
 import numpy as np
@@ -6,8 +11,9 @@ from ladder_train import R,W,OUT,put
 from src.data import load_word_char_features
 from types import SimpleNamespace
 from threadpoolctl import threadpool_limits
-SHA='6471382cdd837544bf3ac72497a38715e845897d265b2b424b4761832009c837'
-root=W/'names'
+from paths import WORK, reference
+SHA=reference('glove_archive')
+root=WORK/'name_inputs'
 def main():
     zpath=root/'glove_mirror.zip'
     digest=hashlib.file_digest(zpath.open('rb'),'sha256').hexdigest()

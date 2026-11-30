@@ -1,11 +1,12 @@
 """Export frozen CPU/GPU trained DESAlign states using the checked CPU operator."""
 import json,gc,argparse,time,hashlib
 from pathlib import Path
+from paths import SOURCE
 import numpy as np,torch
 import desalign_baseline as b
 import desalign_crosskg as cross
 from desalign_modality_control import NoImageDESAlign
-R=Path(__file__).resolve().parent;O=R/'frozen_v27';O.mkdir(exist_ok=True)
+R=SOURCE;O=R/'frozen_v27';O.mkdir(parents=True,exist_ok=True)
 def export(dataset,seed,folder,noimage=False):
  stem=dataset.replace('/','_')+f'_block{seed}'+('_noimage' if noimage else '');checkpoint=R/folder/(stem+'_epoch50.pt');deststem=folder+'__'+stem
  if not checkpoint.exists():return False

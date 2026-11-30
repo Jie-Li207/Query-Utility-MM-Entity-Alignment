@@ -1,0 +1,10 @@
+{
+  "date_local": "2026-10-31",
+  "timing": "Registered after initial DESAlign v53 scope results but before any CDMEA retrieval outcome on these cohorts. Secondary prespecified comparison, not part of the primary v53 gate.",
+  "reason": "Address directly relevant learned candidate-generation coverage with the SIGIR2025 CDMEA implementation already trained under the same128-label protocol. Do not count citation-only systems as experiments.",
+  "models": "All five applicable existing CDMEA seed states: FBDB seeds0,1,2; ZHEN seed0; FBYG seed0. Both fixed checkpoints50 and200 retained separately. No retraining, pseudo-labels, best-epoch selection or additional supervision.",
+  "retrieval": "Released CDI gamma0.2 and CSLS neighborhood3. Normalize joint and image embeddings; compute target-density terms using all source KG nodes, fixed across queries. Source-density terms are row constants and omitted only for ranking. The resulting ranking is equivalent to released negative(distance_joint-0.2*distance_image)/4 at fixed populations. Verify the formula against the released code on small arrays and cached development scores. Topk1,4,16,64 on the same full target gallery.",
+  "reranking": "Use the identical matching DESAlign seed depth2 scorer and v53 sources/query definitions for every CDMEA candidate list; this isolates candidate generation. This is CDMEA-derived retrieval in a common-reranker pipeline, not reproduction of published end-to-end accuracy or a new blocking learner.",
+  "endpoints": "All v53 scope and candidate metrics, independent source-set and SQLite validation. Report all two checkpoints, all seeds, corpora, blocks and k. No performance-dependent inclusion.",
+  "resources": "Sequential GPU extraction only when idle, maximum25percent allocator fraction. Preserve original checkpoints. Separate encoding, retrieval and decoding costs."
+}

@@ -1,4 +1,4 @@
-"""Build the gallery-density table (Section V-A) from the review-2 package.
+"""Build the gallery-density table (Section VI-A) from the density experiment outputs.
 
 Usage: python make_density_table.py <results_dir> <out.tex> [out_csv]
 

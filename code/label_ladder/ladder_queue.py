@@ -1,4 +1,9 @@
 """One process per training run, complete-run checkpoints, no reselection after test metrics."""
+import pathlib as _pathlib
+import sys as _sys
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[1] / "lib"))
+import paths as _project_paths
+
 import argparse,json,subprocess,sys,time,os
 from pathlib import Path
 HERE=Path(__file__).resolve().parent

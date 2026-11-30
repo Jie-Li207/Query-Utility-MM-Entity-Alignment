@@ -10,20 +10,20 @@ import json
 import sys
 import time
 from pathlib import Path
+from paths import SOURCE, protocol as protocol_path
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import connected_components, min_weight_full_bipartite_matching
 from threadpoolctl import threadpool_limits
 
-R=Path(__file__).resolve().parent
+R=SOURCE
 O=R/'revision_v53'
-O.mkdir(exist_ok=True)
-sys.path.insert(0,str(R/'deps'))
+O.mkdir(parents=True,exist_ok=True)
 import faiss
 threadpool_limits(2)
 faiss.omp_set_num_threads(1)
-P=R/'protocol_query_scope.json'
+P=protocol_path('protocol_query_scope.json')
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()

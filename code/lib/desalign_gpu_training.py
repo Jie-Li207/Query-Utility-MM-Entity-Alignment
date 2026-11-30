@@ -2,12 +2,13 @@ import os
 os.environ['OMP_NUM_THREADS']='2';os.environ['MKL_NUM_THREADS']='2'
 import json,argparse,time,random,gc,subprocess
 from pathlib import Path
+from paths import SOURCE
 import numpy as np,torch
 import desalign_baseline as b
 import desalign_crosskg as cross
 from desalign_gpu.model.DESAlign import DESAlign
 import query_consensus as c
-R=Path(__file__).resolve().parent;O=R/'desalign_v21_gpu';O.mkdir(exist_ok=True)
+R=SOURCE;O=R/'desalign_v21_gpu';O.mkdir(parents=True,exist_ok=True)
 
 class NoImage(DESAlign):
  def inner_view_loss(self,gph_emb,rel_emb,att_emb,img_emb,name_emb,char_emb,train_ill,vir_emb=None,weight_norm=None):

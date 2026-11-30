@@ -1,4 +1,9 @@
-"""E2 and graph E3. Use the original Windows Python environment and local archive."""
+"""Compute the graph price certificate and held-out price runs from frozen inputs."""
+import pathlib as _pathlib
+import sys as _sys
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[1] / "lib"))
+
+import paths as layout
 import argparse
 import csv
 import hashlib
@@ -15,9 +20,9 @@ import numpy as np
 from threadpoolctl import threadpool_limits
 from catalog_audit import local_certificate, online_query
 
-RESULTS = Path(__file__).resolve().parents[2]
-E2 = RESULTS / "E2_graph_dp_local"
-E3 = RESULTS / "E3_heldout_prices"
+RESULTS = layout.ARTIFACTS
+E2 = layout.stage("dp_local")
+E3 = layout.stage("heldout")
 
 
 def read_json(path):
@@ -139,7 +144,7 @@ def e3_case(weights, mask, candidates, cols, gold, U, info, decoder, reference, 
 def run(args, original):
     root = args.original
     scope = root / "revision_v53"
-    protocol_hash = hashlib.sha256((root / "protocol_query_scope.json").read_bytes()).hexdigest()
+    protocol_hash = hashlib.sha256(layout.protocol("protocol_query_scope.json").read_bytes()).hexdigest()
     for desc in sorted(scope.glob("*_block?_manifest.json")):
         tag = desc.name.split("_block")[0]
         if tag not in ("FBDB15K_norm", "FBYG15K_norm", "DBP15K_zh_en"):
@@ -204,9 +209,9 @@ def run(args, original):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser()
     cli.add_argument("--only", choices=["E2","E3"], required=True)
-    cli.add_argument("--original",type=Path, default=Path(str(Path(__file__).resolve().parents[1]/'lib')))
+    cli.add_argument("--original",type=Path, default=layout.SOURCE)
     args = cli.parse_args()
-    sys.path.insert(0,str(args.original))
+    (E2/"raw" if args.only == "E2" else E3/"raw"/"graph").mkdir(parents=True, exist_ok=True)
     import query_scope
     with threadpool_limits(2):
         run(args,query_scope)

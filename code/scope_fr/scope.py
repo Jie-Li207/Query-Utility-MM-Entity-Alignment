@@ -1,4 +1,9 @@
 """Run original Table 4 decoders on FR or on CDMEA's released full-block CDI score."""
+import pathlib as _pathlib
+import sys as _sys
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[1] / "lib"))
+
+import paths as layout
 import argparse
 import csv
 import gc
@@ -8,8 +13,7 @@ import sys
 import time
 from pathlib import Path
 
-R=Path(os.environ.get('ORIGINAL_GRAPH_WORK',str(Path(__file__).resolve().parents[1]/'lib')))
-sys.path.insert(0,str(R))
+R=layout.SOURCE
 import query_scope as scope
 import numpy as np
 import faiss
@@ -20,15 +24,16 @@ from cdmea_retrieval import density3, jobs as cd_jobs
 
 parser=argparse.ArgumentParser()
 parser.add_argument('mode',choices=['fr_des','fr_cd','fr_cd_new','same','summarize'])
-parser.add_argument('--cache',type=Path,required=True)
+parser.add_argument('--cache',type=Path,default=layout.WORK/'graph/cache')
 parser.add_argument('--extra-state',help='JSON record with dataset, seed, epoch, features (normalized joint/image NPZ), candidate_template (NPZ path with {block} and {k}), verification (export record).')
 parser.add_argument('--extend-des',action='store_true')
 parser.add_argument('--seed',type=int)
 parser.add_argument('--epoch',type=int)
 parser.add_argument('--fr-same',action='store_true',help='Write distinctly labelled FR-CDI self-reranking results.')
 args=parser.parse_args()
-O=Path(__file__).resolve().parents[1]
+O=layout.stage('scope_fr')
 raw=O/'raw'
+raw.mkdir(parents=True, exist_ok=True)
 if args.fr_same:
     raw=raw/'same_source'
     raw.mkdir(parents=True,exist_ok=True)
@@ -69,7 +74,7 @@ def fr_des():
     jobs=[('DBP15K/fr_en',seed,'new') for seed in [2,3,4]] if args.extend_des else list(des_jobs())
     for ds,seed,folder in jobs:
         if ds!='DBP15K/fr_en': continue
-        emb=([np.load(Path('work/ladder/emb')/f'{tag}_n128_seed{seed}_d{d}.npy',mmap_mode='r') for d in range(3)]
+        emb=([np.load((layout.WORK/'ladder/emb')/f'{tag}_n128_seed{seed}_d{d}.npy',mmap_mode='r') for d in range(3)]
              if folder=='new' else des_embeddings(tag,seed,folder))
         target=np.ascontiguousarray(emb[0][right])
         den=scope.density(emb[0],fullleft,right,cache/f'{tag}_seed{seed}_density.npy')
@@ -101,14 +106,14 @@ def fr_cd_new():
     seed=args.seed;epoch=args.epoch
     assert seed in [1,2] and epoch in [50,200]
     name=f'{tag}_block{seed}_epoch{epoch}'
-    state=read(O.parent/'E5_seed_balance'/'raw/cdmea_training'/(name+'_export.json'))
-    f=Path('work/seed_balance/cdmea')/(name+'_features.npz')
+    state=read(layout.stage('tables')/'raw/cdmea_training'/(name+'_export.json'))
+    f=(layout.WORK/'seed_balance/cdmea')/(name+'_features.npz')
     import hashlib
     with f.open('rb') as stream:assert hashlib.file_digest(stream,'sha256').hexdigest()==state['features_sha256']
     with np.load(f) as z:J,I=z['joint'],z['image']
     err=state['development_max_error'];assert err<1e-5
     if seed==1:emb=des_embeddings(tag,1,'desalign_v21_gpu')
-    else:emb=[np.load(Path('work/ladder/emb')/f'{tag}_n128_seed{seed}_d{d}.npy',mmap_mode='r') for d in range(3)]
+    else:emb=[np.load((layout.WORK/'ladder/emb')/f'{tag}_n128_seed{seed}_d{d}.npy',mmap_mode='r') for d in range(3)]
     jd=density3(J,fullleft,right,cache/f'{name}_joint_density.npy')
     imd=density3(I,fullleft,right,cache/f'{name}_image_density.npy')
     for blk,(left,gold,U,keys) in enumerate(blocks):

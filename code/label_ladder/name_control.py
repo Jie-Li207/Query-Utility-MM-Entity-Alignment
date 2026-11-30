@@ -1,6 +1,11 @@
 """Separate optional DBP15K-only 128-label name control. Invoke only after E9 timings."""
+import pathlib as _pathlib
+import sys as _sys
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[1] / "lib"))
+
 import argparse,sys,pickle,gc,csv,json,hashlib,os,time
 from pathlib import Path
+from paths import WORK as SHARED_WORK
 import numpy as np
 import torch
 import ladder_train as train
@@ -22,7 +27,7 @@ def run(ds,seed):
     def with_names(graph,index):
         res=original_prepare(graph,index);kgs=res[0]
         for k in ('name','char'):
-            with (BASE_WORK/'names'/'embedding'/f'dbp_{name}_{k}.pkl').open('rb') as f:
+            with (SHARED_WORK/'name_inputs'/'embedding'/f'dbp_{name}_{k}.pkl').open('rb') as f:
                 value=pickle.load(f)
             assert hashlib.sha256(value.tobytes()).hexdigest()==salt[k+'_sha256']
             kgs[k+'_features']=torch.nn.functional.normalize(torch.Tensor(value))

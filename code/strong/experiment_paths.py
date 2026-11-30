@@ -1,11 +1,15 @@
+import pathlib as _pathlib
+import sys as _sys
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[1] / "lib"))
+
 from pathlib import Path
 import os,json,hashlib
-R=Path(os.environ.get("CANDIDATE_ORIGINAL",str(Path(__file__).resolve().parents[1]/'lib')))
-R1=Path(os.environ.get("CANDIDATE_ROUND1",str(Path(__file__).resolve().parents[1]/'work'/'round1'/'outputs'/'results')))
-W=Path(os.environ.get("CANDIDATE_R2_SCRATCH",str(Path(__file__).resolve().parents[1]/'work'/'round2'/'strong')))
-OUT=Path(__file__).resolve().parents[1]
-E12=OUT.parents[1]/"E12_scope_harm/graph"
-NAMES=Path(os.environ.get("CANDIDATE_NAME_INPUTS",str(Path(__file__).resolve().parents[1]/'work'/'name_inputs')))
+from paths import SOURCE as R, WORK, stage as artifact_stage
+W=WORK/'strong'
+OUT=artifact_stage('strong')
+E12=artifact_stage('scope_harm')
+NAMES=WORK/'name_inputs'/'embedding'
+LADDER=artifact_stage('label_ladder')
 BUDGET={"FBDB15K/norm":3854,"FBYG15K/norm":3360,"DBP15K/zh_en":4500,"DBP15K/fr_en":1688}
 def read(p):
     return json.loads(p.read_text(encoding="utf-8-sig"))
@@ -21,7 +25,7 @@ def config(ds):return "names_unmasked_30pct" if ds.startswith("DBP") else "unmas
 def stage(ds,seed):return f"{tag(ds)}_n{BUDGET[ds]}_seed{seed}"
 def blockdata(ds,b):
     if ds.endswith("fr_en"):
-        raw=R1/"E7_fr_scope/raw";m=read(raw/f"block{b}_manifest.json")
+        raw=artifact_stage('scope_fr')/"raw";m=read(raw/f"block{b}_manifest.json")
         return m["source_ids"],m["gold"],m["queries"],raw/f"{tag(ds)}_seed0_block{b}_csls10_k16.npz"
     raw=R/"revision_v53"; m=read(raw/f"{tag(ds)}_block{b}_manifest.json")
     return m["sources"],m["gold"],m["query_keys"],raw/f"{tag(ds)}_seed0_block{b}_csls10_k16.npz"
@@ -29,7 +33,7 @@ def seal(ds):
     import numpy as np
     manifest=R/"confirmatory_v27"/(tag(ds)+"_identities.json")
     m=read(manifest)
-    p=R1/"E1_label_ladder/raw"/(tag(ds)+"_budget_plan.json")
+    p=LADDER/"raw"/(tag(ds)+"_budget_plan.json")
     plan=read(p)
     assert m['sealed_hash_verified'] and sha(manifest)==plan['manifest_sha256']
     assert plan['parent_seal']==m['original_sealed_list_sha256'] and plan['actual'][-1]==BUDGET[ds]

@@ -1,4 +1,9 @@
 """Build matched-seed ladder estimates. For continuation, bootstrap the ratio of mean advantages."""
+import pathlib as _pathlib
+import sys as _sys
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[1] / "lib"))
+import paths as _project_paths
+
 from pathlib import Path
 import csv,json,sys
 from collections import defaultdict
@@ -7,7 +12,8 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
-OUT=Path(__file__).resolve().parents[1]
+from paths import stage
+OUT=stage('label_ladder')
 NAMES={'FBDB15K/norm':'FB–DB','FBYG15K/norm':'FB–YG','DBP15K/zh_en':'ZH–EN','DBP15K/fr_en':'FR–EN'}
 COLORS=['#006b77','#b65126','#5a4a94','#546722']
 SHAPES=['o','s','^','D']

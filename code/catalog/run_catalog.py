@@ -1,4 +1,9 @@
 """Apply frozen lexical/ridge scores to both selection orders, with the two rejection settings."""
+import pathlib as _pathlib
+import sys as _sys
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[1] / "lib"))
+
+import paths as layout
 import csv
 import hashlib
 import json
@@ -22,14 +27,13 @@ from threadpoolctl import threadpool_limits
 import catalog_audit as orig
 from price_queries import cents
 
-HERE=Path(__file__).resolve().parents[1]
-RES=HERE.parents[1]
-HARM=RES/'E12_scope_harm/catalog'
-PRIOR=Path(os.environ.get('CANDIDATE_ROUND1',str(Path(__file__).resolve().parents[1]/'work'/'round1')))
-DATA=PRIOR/'work/catalog/data'
-CACHE=PRIOR/'work/catalog/cache'
-OLD=PRIOR/'work/revision_pack/CandidateOverlap_ExperimentPack/existing_experiments/results/catalog'
-SEALS={'Abt-Buy':'e826172a25526bc541972641aa33174f60feaf8246be6cd1ab9077fa3e212557','Amazon-GoogleProducts':'38ee386380afb65b831480fd7a2f270501323308a73c93172fb988f70ed57b41'}
+HERE=layout.stage('catalog')
+RES=layout.ARTIFACTS
+HARM=layout.stage('scope_harm')/'catalog'
+DATA=layout.WORK/'catalog/data'
+CACHE=layout.WORK/'catalog/cache'
+OLD=layout.stage('catalog_reference')
+SEALS=layout.reference('catalog_seals')
 DECODERS=('Row','Edge','Pool','Fixed','Closure')
 
 def save(path,rows):
@@ -170,7 +174,7 @@ def measure_case(S,C,g,U,price,kind,tau,keys):
 
 def run():
     for n in ('fbdb_pool','fbdb_closed_assign','abt_buy_set_f1','retail_pool','retail_edge'):
-        assert any(r['check']==n and r['match']=='True' for r in csv.DictReader((RES/'E0_checks/summary.csv').open()))
+        assert any(r['check']==n and r['match']=='True' for r in csv.DictReader((layout.stage('preflight')/'summary.csv').open()))
     assert (RES/'PREREGISTRATION.md').is_file()
     summary=[]; detail=[];hr=[];pr=[];dense_rows=[];receipts=[]
     for name in orig.ARCHIVES:
@@ -226,4 +230,6 @@ def run():
     (HERE/'raw/seals.json').write_text(json.dumps(receipts,indent=2),encoding='utf8')
 
 if __name__=='__main__':
+    (HERE/'raw').mkdir(parents=True, exist_ok=True)
+    (HARM/'raw').mkdir(parents=True, exist_ok=True)
     with threadpool_limits(2): run()

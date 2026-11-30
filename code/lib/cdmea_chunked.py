@@ -2,6 +2,7 @@
 import torch
 import torch.nn.functional as F
 from torch.utils.checkpoint import checkpoint
+import paths  # Register the locally prepared upstream packages.
 from cdmea_cpu.models import RRGAT
 class ReflectionAggregate(torch.autograd.Function):
  @staticmethod
@@ -46,5 +47,6 @@ def check():
  return records
 if __name__=='__main__':
  import json
- from pathlib import Path
- checks=check();(Path(__file__).parent/'cdmea_v23_gpu/chunked_gradient_checks.json').write_text(json.dumps(checks,indent=2));print(json.dumps(checks,indent=2))
+ from paths import SOURCE
+ folder=SOURCE/'cdmea_v23_gpu';folder.mkdir(parents=True,exist_ok=True)
+ checks=check();(folder/'chunked_gradient_checks.json').write_text(json.dumps(checks,indent=2));print(json.dumps(checks,indent=2))

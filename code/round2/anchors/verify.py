@@ -1,4 +1,9 @@
 """Resume the table gates without rerunning any completed score cell."""
+import pathlib as _pathlib
+import sys as _sys
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[2] / "lib"))
+import paths as _project_paths
+
 import csv
 import json
 from pathlib import Path
@@ -8,12 +13,15 @@ import sys
 import time
 from datetime import datetime, timezone
 
-OUT = Path(__file__).resolve().parent
-OLD = OUT
-sys.path.insert(0, str(OLD))
+from paths import CODE, LIB, archived_source_path, directory, stage
+
+OUT = stage("anchors")
+OLD = directory("EA_PRIOR_ANCHORS", OUT/"initial")
+ANCHOR_CODE = CODE/"round2/anchors"
+sys.path.insert(0, str(ANCHOR_CODE))
 import run_anchors as a
 a.OUT, a.RAW = OUT, OUT / "raw"
-sys.path.insert(0, str(a.WORK))
+sys.path.insert(0, str(LIB))
 metrics = ("link_acc", "id_f1", "row_f1")
 columns = ("closed_row", "closed_dense", "expanded_row", "expanded_dense")
 
@@ -27,15 +35,15 @@ def verify_original_anchors():
         r = a.read(p)
         v = r["result"]
         a.require(r["status"]=="passed" and v["actual"]==v["expected"] and
-                  a.sha(Path(v["reference"]).read_bytes())==v["reference_file_sha256"] and
-                  Path(v["embeddings"][0])==f and a.read(Path(v["reference"]))["score_sha256"]==v["actual"],
+                  a.sha(archived_source_path(v["reference"],a.ARCH/"results").read_bytes())==v["reference_file_sha256"] and
+                  archived_source_path(v["embeddings"][0],a.FROZEN)==f and a.read(archived_source_path(v["reference"],a.ARCH/"results"))["score_sha256"]==v["actual"],
                   "anchor1.existing_record", "verified frozen score record", str(p))
         result.append(dict(graph=tag,seed=int(seed),cell=str(p),receipt_sha256=a.sha(p.read_bytes())))
     a.require({r["graph"] for r in result}==set(a.GRAPHS), "anchor1.four_graphs", list(a.GRAPHS), result)
     return result
 
 def table_gate(graph, targets):
-    refdir=a.ROUND2/"E13_row_answers"
+    refdir=stage("row_answers")
     with (refdir/"intervals.csv").open(encoding="utf-8-sig") as f:
         aggregate={(r["gallery"],r["decoder"],r["metric"]):float(r["mean"]) for r in csv.DictReader(f)
                    if r["graph"]==graph and r["family"]=="coarse" and r["budget"]=="128" and r["scorer"]=="DES depth 2"}
@@ -89,6 +97,7 @@ def main():
 if __name__=="__main__":
     if (OUT/"run_manifest.json").exists():
         sys.exit("Sealed run. See run_manifest.json.")
+    a.RAW.mkdir(parents=True,exist_ok=True)
     t=time.perf_counter()
     first=a.now()
     fail=None
@@ -112,8 +121,8 @@ if __name__=="__main__":
     a.save(OUT/"run_manifest.json",dict(start=first,end=a.now(),elapsed_s=time.perf_counter()-t,
         status="blocked" if fail else "anchors_passed",first_failed_check=fail.check if fail else None,
         command=subprocess.list2cmdline([sys.executable,"-B",str(Path(__file__).resolve())]),
-        prior_script_sha256=a.sha((OLD/"run_anchors.py").read_bytes()),script_sha256=a.sha(Path(__file__).read_bytes()),
-        prereg_sha256=a.sha((OUT.parent/"PREREG.md").read_bytes()),packages={k:a.metadata.version(k) for k in ("numpy","scipy","torch","threadpoolctl")},
+        prior_script_sha256=a.sha((ANCHOR_CODE/"run_anchors.py").read_bytes()),script_sha256=a.sha(Path(__file__).read_bytes()),
+        prereg_sha256=a.sha((OUT/"PREREG.md").read_bytes()),packages={k:a.metadata.version(k) for k in ("numpy","scipy","torch","threadpoolctl")},
         gpu=a.gpu_info(),threads={k:a.os.environ[k] for k in ("OMP_NUM_THREADS","MKL_NUM_THREADS","OPENBLAS_NUM_THREADS")},
         cells=a.cells))
     if fail: sys.exit("BLOCKED: "+fail.check)

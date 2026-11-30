@@ -7,6 +7,7 @@ import json
 import subprocess
 import time
 from pathlib import Path
+from paths import protocol as protocol_path
 from types import SimpleNamespace
 import numpy as np
 import torch
@@ -75,7 +76,7 @@ def export():
             formula_error=float(abs(check-reference).max())
             assert formula_error<1e-5,formula_error
         np.savez_compressed(O/(name+'_features.npz'),joint=j,image=im)
-        dump(O/(name+'_export.json'),dict(dataset=ds,seed=seed,epoch=epoch,checkpoint_sha256=sha(checkpoint.read_bytes()),development_max_error=error,formula_max_error=formula_error,export_s=time.perf_counter()-tick,peak_gpu_bytes=torch.cuda.max_memory_allocated(),secondary_protocol_sha256=sha((R/'protocol_cdmea_retrieval.json').read_bytes())))
+        dump(O/(name+'_export.json'),dict(dataset=ds,seed=seed,epoch=epoch,checkpoint_sha256=sha(checkpoint.read_bytes()),development_max_error=error,formula_max_error=formula_error,export_s=time.perf_counter()-tick,peak_gpu_bytes=torch.cuda.max_memory_allocated(),secondary_protocol_sha256=sha(protocol_path('protocol_cdmea_retrieval.json').read_bytes())))
         print('EXPORTED',name,error,formula_error,flush=True)
         del model,kgs,full,graph,img,joint,reference,j,im
         gc.collect()
@@ -126,7 +127,7 @@ def evaluate():
             search_s=time.perf_counter()-tick
             S=sum(e[left]@e[right].T for e in emb)/3
             for k in [1,4,16,64]:
-                info=dict(dataset=ds,seed=seed,block=block,retriever=f'CDMEA{epoch}_CDI',k=k,scorer='DESAlign_depth2',candidate_labels=128,candidate_updates=epoch,retrieval_s=search_s,secondary_protocol_sha256=sha((R/'protocol_cdmea_retrieval.json').read_bytes()))
+                info=dict(dataset=ds,seed=seed,block=block,retriever=f'CDMEA{epoch}_CDI',k=k,scorer='DESAlign_depth2',candidate_labels=128,candidate_updates=epoch,retrieval_s=search_s,secondary_protocol_sha256=sha(protocol_path('protocol_cdmea_retrieval.json').read_bytes()))
                 evaluate_case(name+f'_block{block}_cdi_k{k}',S,C[:,:k],gold,U,meta,info)
         del J,I,emb
         gc.collect()

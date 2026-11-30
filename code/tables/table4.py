@@ -1,3 +1,8 @@
+import pathlib as _pathlib
+import sys as _sys
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[1] / "lib"))
+import paths as _project_paths
+
 import argparse
 import csv
 import hashlib
@@ -11,10 +16,11 @@ for key in ("OMP_NUM_THREADS","MKL_NUM_THREADS","OPENBLAS_NUM_THREADS"):
     os.environ[key]="2"
 import numpy as np
 
-HERE=Path(__file__).resolve().parents[1]
-WORK=HERE.parents[2]/"work"
-ROOT=Path(os.environ.get("ORIGINAL_GRAPH_WORK", str(Path(__file__).resolve().parents[1]/'lib')))
-sys.path.insert(0,str(ROOT))
+from paths import CODE, LIB, SOURCE, WORK, stage
+
+HERE=stage("tables")
+ROOT=SOURCE
+sys.path.insert(0,str(LIB))
 import query_scope as scope
 import faiss
 from cdmea_retrieval import density3
@@ -24,6 +30,8 @@ ORIG=ROOT/"revision_v53"
 RAW=HERE/"raw"/"scope"
 NEW=RAW/"new"
 CACHE=WORK/"e5_scope"
+RAW.mkdir(parents=True,exist_ok=True)
+CACHE.parent.mkdir(parents=True,exist_ok=True)
 TAGS={"FBDB15K_norm":"FBDB15K/norm","FBYG15K_norm":"FBYG15K/norm","DBP15K_zh_en":"DBP15K/zh_en"}
 METRICS=("Edge","Pool","Fixed","Closure")
 
@@ -178,8 +186,8 @@ def aggregate():
 
 def downstream_cdmea():
     """Pass newly checked candidate lists to the independent same-source E6 scorer."""
-    e6=HERE.parent/"E6_cdmea_scope"
-    runner=e6/"code"/"scope.py"
+    e6=stage("scope_cdmea")
+    runner=CODE/"scope_cdmea/scope.py"
     new=False
     for tag,ds in TAGS.items():
         for s in (1,2):

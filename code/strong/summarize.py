@@ -14,7 +14,7 @@ def extract(mode):
                     for k in ((16,) if nseed==3 else (1,4,16,64)):
                         scopes.append(scopecell(ds,label,s,b,k))
                 if nseed==3:continue
-                p=R1/'E1_label_ladder/raw'/f'{tag(ds)}_n128_seed{s}_eval.json' if label==DES else OUT/'raw'/f'{stage(ds,s)}_eval.json'
+                p=LADDER/'raw'/f'{tag(ds)}_n128_seed{s}_eval.json' if label==DES else OUT/'raw'/f'{stage(ds,s)}_eval.json'
                 a=read(p)
                 assert len(a['main'])==16 and len(a['continuation'])==4
                 parents.append(dict(graph=ds,config=label,seed=s,input_name=p.name,sha256=sha(p),checkpoint_sha256=a['checkpoint_sha256']))
@@ -23,7 +23,7 @@ def extract(mode):
                                      regime=orig.get('regime',orig.get('targets')),decoder=orig['decoder'],acc=orig['acc'],query_f1=orig['query_f1'],tp=orig['TP_FP_FN'][0],fp=orig['TP_FP_FN'][1],fn=orig['TP_FP_FN'][2]))
     rowcsv(OUT/'raw'/f'{mode}_scope_cells.csv',scopes);rowcsv(OUT/'raw'/f'{mode}_main_cells.csv',main);rowcsv(OUT/'raw'/f'{mode}_main_sources.csv',parents)
     if mode=='baseline':
-        base=[r for r in csv.DictReader((R1/'E1_label_ladder/summary.csv').open()) if r['budget']=='128']
+        base=[r for r in csv.DictReader((LADDER/'summary.csv').open()) if r['budget']=='128']
         assert len(base)==20
         rowcsv(OUT/'raw'/'baseline_e1_unchanged.csv',base)
 def merge():

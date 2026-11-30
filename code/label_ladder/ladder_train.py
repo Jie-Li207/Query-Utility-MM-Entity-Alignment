@@ -1,11 +1,15 @@
 """Fixed label ladder. Uses the original prepared graphs, image masks, training and CPU export."""
+import pathlib as _pathlib
+import sys as _sys
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[1] / "lib"))
+import paths as _project_paths
+
 import sys
 from pathlib import Path
 import argparse, json, hashlib, inspect, random, time, gc, os, platform
 from datetime import datetime,timezone
 
-R = Path(os.environ.get('CANDIDATE_ORIGINAL',str(Path(__file__).resolve().parents[1]/'lib')))
-sys.path.insert(0,str(R))
+from paths import SOURCE as R, WORK, stage
 import desalign_gpu_training as orig
 import export_frozen as export
 import confirmatory_data as data
@@ -13,8 +17,9 @@ import numpy as np
 import torch
 from transformers import get_cosine_schedule_with_warmup
 from threadpoolctl import threadpool_limits
-OUT=Path(__file__).resolve().parents[1]
-W=Path(os.environ.get('CANDIDATE_WORK',str(OUT.parents[2]/'work'/'ladder')))
+OUT=stage('label_ladder')
+W=WORK/'ladder'
+(OUT/'raw').mkdir(parents=True,exist_ok=True)
 for sub in ('models','emb','prepare'):
     (W/sub).mkdir(parents=True, exist_ok=True)
 
@@ -41,7 +46,7 @@ def prefix(ds,n,seed):
 def plan(ds):
     manfile=R/'confirmatory_v27'/(tag(ds)+'_identities.json')
     m=read(manfile)
-    seal=next(r for r in read(OUT.parent/'E0_reproduction/raw/seals.json') if r['dataset']==ds)
+    seal=next(r for r in read(stage('reproduction')/'raw/seals.json') if r['dataset']==ds)
     assert m['original_sealed_list_sha256']==seal['seal']
     test=m['test']
     excluded=set(range(2368))

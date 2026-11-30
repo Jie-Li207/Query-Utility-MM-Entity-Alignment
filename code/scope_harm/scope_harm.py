@@ -1,8 +1,12 @@
+import pathlib as _pathlib
+import sys as _sys
+_sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[1] / "lib"))
+
+import paths as layout
 from pathlib import Path
 import sys,json,csv,gzip,io
 from fractions import Fraction
-CODE=Path(__file__).resolve().parents[1]/'strong'
-sys.path.insert(0,str(CODE))
+CODE=layout.CODE/'strong'
 from cases import *
 from collections import defaultdict
 

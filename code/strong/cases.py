@@ -8,23 +8,23 @@ DES='DES128_CSLS10'
 CDI='CDMEA200_CDI_DES128'
 OWN='CDMEA200_CDI_OWN'
 SHORT={'FBDB15K/norm':'FB--DB','FBYG15K/norm':'FB--YG','DBP15K/zh_en':'ZH--EN','DBP15K/fr_en':'FR--EN'}
-replay=Path(os.environ.get('CANDIDATE_FIG5_REPLAY',str(OUT.parents[3]/'work/fig5_replay')))
+replay=WORK/'fig5_replay'
 def findscope(ds,setting,s,b,k):
     base=f'{tag(ds)}_seed{s}_block{b}'
     if setting==config(ds):files=[OUT/'raw/scope'/f'{stage(ds,s)}_block{b}_csls10_k{k}.json']
     elif setting==OWN:
-        root=R1/('E7_fr_scope/raw/same_source' if ds.endswith('fr_en') else 'E6_cdmea_scope/raw')
+        root=(artifact_stage('scope_fr')/'raw/same_source' if ds.endswith('fr_en') else artifact_stage('scope_cdmea')/'raw')
         files=[root/f'{base}_CDMEA200_k{k}.json']
     elif ds.endswith('fr_en'):
         ret='csls10' if setting==DES else 'CDMEA200'
-        files=[R1/'E7_fr_scope/raw'/f'{base}_{ret}_k{k}.json']
+        files=[artifact_stage('scope_fr')/'raw'/f'{base}_{ret}_k{k}.json']
     elif setting==DES:
         name=f'{base}_csls10_k{k}.json'
-        files=[R/'revision_v53'/name,R1/'E5_seed_balance/raw/scope/new'/name,replay/SHORT[ds].replace('--','').lower()/name]
+        files=[R/'revision_v53'/name,artifact_stage('tables')/'raw/scope/new'/name,replay/SHORT[ds].replace('--','').lower()/name]
     else:
         assert setting==CDI and k==16
         files=[R/'revision_v53'/f'{tag(ds)}_cdmea_seed{s}_epoch200_block{b}_cdi_k{k}.json',
-               R1/'E5_seed_balance/raw/scope/new'/f'{base}_CDMEA200_CDI_k{k}.json']
+               artifact_stage('tables')/'raw/scope/new'/f'{base}_CDMEA200_CDI_k{k}.json']
     for p in files:
         if p.is_file() and p.with_suffix('.npz').is_file():return p
     raise FileNotFoundError(files)
